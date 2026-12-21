@@ -381,6 +381,8 @@ var mode='play', lvIdx=Math.min(save.unlocked,LEVELS.length)-1, L, S, prevP, dea
 function loadLevel(i){ lvIdx=i; L=LEVELS[i]; applyWorld(worldOf(i)); lensE=LENS_MAX; lensUsed=false; lensOn=false; lensAcc=0; S=newState(L); prevP={x:S.p.x,y:S.p.y}; deaths=0; frames=0; markers=[]; parts=[];
   respawnT=0; winT=0; introT=0; firedAt={}; staticDirty=true; springAnim={}; }
 function respawn(){ staticDirty=true; S=newState(L); prevP={x:S.p.x,y:S.p.y}; firedAt={}; squash={x:1,y:1}; springAnim={}; }
+// Test hook: ?level=N opens that level directly (progress is not changed).
+(function(){ var m=/[?&]level=(\d+)/.exec(location.search||''); if(m){ var n=Math.max(1,Math.min(LEVELS.length,+m[1])); lvIdx=n-1; } })();
 loadLevel(lvIdx);
 
 // ---------- input ----------
