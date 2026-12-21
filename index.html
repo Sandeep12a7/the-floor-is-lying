@@ -4,6 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>The Floor Is Lying</title>
+<meta name="description" content="A troll platformer where nothing is what it seems. 25 levels of fake floors, runaway doors and flipped controls. Hold the Truth Lens to see the lies.">
+<meta name="theme-color" content="#15122b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Floor Is Lying">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Floor Is Lying">
+<meta property="og:description" content="Nothing here is what it seems. Can you beat all 25 levels?">
+<meta property="og:url" content="https://sandeep12a7.github.io/the-floor-is-lying/">
+<meta property="og:image" content="https://sandeep12a7.github.io/the-floor-is-lying/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Floor Is Lying">
+<meta name="twitter:description" content="Nothing here is what it seems. Can you beat all 25 levels?">
+<meta name="twitter:image" content="https://sandeep12a7.github.io/the-floor-is-lying/og.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body style="margin:0;background:#0d0b1c">
 
@@ -20,7 +40,7 @@ function R(x0,y0,x1,y1,ch){var o=[];for(var y=y0;y<=y1;y++)o.push([y,x0,x1,ch]);
 function pt(x,y,ch){return [[y,x,x,ch]];}
 function J(){return [].concat.apply([],arguments);}
 var FLOOR=R(0,15,31,17,'#');
-var WORLDS=["Dusk","Tide","Ember","Midnight"];
+var WORLDS=["Dusk","Tide","Ember","Midnight","Eclipse"];
 var LEVEL_DEFS=[
  // ---- World 1: Dusk — one lie at a time ----
  {name:"Warm Welcome",sub:"Just walk to the door.",fill:J(FLOOR,R(12,14,13,14,'^'),pt(2,14,'P'),pt(27,14,'D')),
@@ -67,6 +87,19 @@ var LEVEL_DEFS=[
  {name:"Grand Finale",sub:"Every lie at once.",fill:J(FLOOR,R(4,15,7,17,'a'),R(11,7,13,9,'c'),R(20,14,21,14,'^'),R(23,14,24,14,'5'),R(25,12,26,12,'f'),R(27,9,28,9,'f'),R(29,7,31,7,'f'),pt(1,14,'P'),pt(28,14,'D')),
   traps:[{g:'a',type:'fall',delay:2,trig:[4,0,4,14]},{g:'c',type:'fall',land:true,delay:2,trig:[10,0,10,14]},{type:'fakedoor',at:[16,14]},{type:'invert',trig:[18,0,18,14]},
          {g:'5',type:'spikes',trig:[22,0,22,14]},{type:'invert',trig:[25,0,25,14]},{type:'door',to:[30,6],speed:350,trig:[26,0,27,14]},{g:'f',type:'appear',delay:15,trig:[26,0,27,14]}]},
+ // ---- World 5: Eclipse — the lies get creative ----
+ {name:"Rush Hour",sub:"Mind the gap. And the sky.",fill:J(FLOOR,R(5,14,26,14,'^'),R(5,12,7,12,'m'),R(15,10,17,10,'n'),R(22,3,24,4,'c'),pt(2,14,'P'),pt(29,14,'D')),
+  traps:[{g:'m',type:'loop',dx:6,dy:0,speed:90},{g:'n',type:'loop',dx:5,dy:0,speed:110},{g:'c',type:'fall',land:true,delay:4,trig:[21,0,21,13]}]},
+ {name:"Lie Detector",sub:"Four doors. Easy odds.",fill:J(FLOOR,R(17,14,18,14,'1'),pt(2,14,'P'),pt(26,14,'D')),
+  traps:[{type:'fakedoor',at:[8,14]},{type:'fakedoor',at:[14,14]},{type:'fakedoor',at:[20,14]},{g:'1',type:'spikes',trig:[16,0,16,14]},
+         {type:'invert',trig:[22,0,22,14]},{type:'door',to:[4,14],speed:600,trig:[23,0,24,14]}]},
+ {name:"Elevator Pitch",sub:"Going up? Hold on tight.",fill:J(FLOOR,R(4,14,5,14,'e'),R(7,14,31,14,'^'),R(7,7,31,7,'#'),R(14,7,17,7,'a'),R(22,6,23,6,'2'),R(25,2,27,3,'c'),pt(2,14,'P'),pt(29,6,'D')),
+  traps:[{g:'e',type:'slide',dx:0,dy:-7,speed:80,trig:[4,13,5,13]},{g:'a',type:'fall',delay:6,trig:[14,0,14,6]},{g:'2',type:'spikes',trig:[20,0,20,6]},{g:'c',type:'fall',land:true,delay:2,trig:[24,0,24,6]}]},
+ {name:"Upside Down Town",sub:"Bounce first. Think later.",fill:J(FLOOR,R(9,14,19,14,'^'),pt(7,14,'*'),R(10,6,19,6,'#'),R(14,6,15,6,'v'),R(26,14,26,14,'3'),pt(2,14,'P'),pt(29,14,'D')),
+  traps:[{type:'invert',trig:[11,0,11,5]},{g:'v',type:'vanish',trig:[12,0,12,5]},{type:'invert',trig:[23,0,23,14]},{g:'3',type:'spikes',trig:[25,0,25,14]}]},
+ {name:"The Last Lie",sub:"This time it's honest. Promise.",fill:J(FLOOR,R(5,15,9,17,'a'),R(16,6,18,8,'c'),R(25,12,26,12,'f'),R(27,9,28,9,'f'),R(29,6,31,6,'f'),pt(1,14,'P'),pt(27,14,'D')),
+  traps:[{g:'a',type:'fall',delay:10,trig:[5,0,5,14]},{type:'patrol',from:[12,14],to:[14,14],speed:120},{g:'c',type:'fall',land:true,delay:2,trig:[15,0,15,14]},{type:'fakedoor',at:[21,14]},
+         {type:'invert',trig:[24,0,24,14]},{type:'door',to:[30,5],speed:350,trig:[25,0,26,14]},{g:'f',type:'appear',delay:15,trig:[25,0,26,14]}]},
 ];
 
 function isSolidCh(c){return c==='#'||(c>='a'&&c<='z');}
@@ -235,7 +268,8 @@ var C={bgTop:'#15122b',bgBot:'#2c2350',hill1:'#221b42',hill2:'#1b1636',tile:'#4a
 var PALS=[{},
   {bgTop:'#0e1c29',bgBot:'#1b3a48',hill1:'#15303c',hill2:'#10252e',tile:'#2f5d6b',tileDark:'#1b3a45',tileDeep:'#27505d',lip:'#6fd3c7',lipHi:'#c4f7f0'},
   {bgTop:'#220f1b',bgBot:'#47203a',hill1:'#371628',hill2:'#2a1120',tile:'#7a3b58',tileDark:'#4d2238',tileDeep:'#69304b',lip:'#ff9ab6',lipHi:'#ffd9e3'},
-  {bgTop:'#0a0c1d',bgBot:'#1a2148',hill1:'#141a3a',hill2:'#0f142d',tile:'#3a4a8a',tileDark:'#212b58',tileDeep:'#33417a',lip:'#f2c14e',lipHi:'#fff0c2'}];
+  {bgTop:'#0a0c1d',bgBot:'#1a2148',hill1:'#141a3a',hill2:'#0f142d',tile:'#3a4a8a',tileDark:'#212b58',tileDeep:'#33417a',lip:'#f2c14e',lipHi:'#fff0c2'},
+  {bgTop:'#160a0c',bgBot:'#3d1a14',hill1:'#2c120e',hill2:'#200c0a',tile:'#7a442a',tileDark:'#4a2618',tileDeep:'#683a24',lip:'#ff9f45',lipHi:'#ffe1b8'}];
 var BASEPAL={}; ['bgTop','bgBot','hill1','hill2','tile','tileDark','tileDeep','lip','lipHi'].forEach(function(k){ BASEPAL[k]=C[k]; });
 function applyWorld(w){ var pl=PALS[w]||{}; for(var k in BASEPAL) C[k]=pl[k]||BASEPAL[k]; }
 function worldOf(i){ return Math.floor(i/5); }
@@ -252,6 +286,8 @@ var SAVE_KEY='floor-is-lying-v2', save={unlocked:1,best:{},stars:{},sfx:true,mus
 try{ var raw=localStorage.getItem(SAVE_KEY); if(raw){ var o=JSON.parse(raw); if(o&&typeof o==='object'){
   if(o.unlocked>=1&&o.unlocked<=LEVELS.length) save.unlocked=o.unlocked|0;
   if(o.best&&typeof o.best==='object') save.best=o.best; save.sfx=o.sfx!==false; save.music=o.music!==false; save.totalDeaths=+o.totalDeaths||0; if(o.stars&&typeof o.stars==='object') save.stars=o.stars; save.lensSeen=!!o.lensSeen; } } }catch(e){}
+// Players who finished the old last level get the new world unlocked.
+(function(){ for(var k in save.stars){ var i=+k; if(save.stars[k]>0&&i+2>save.unlocked) save.unlocked=Math.min(LEVELS.length,i+2); } })();
 function starTotal(){ var n=0; for(var k in save.stars) n+=Math.min(3,save.stars[k]|0); return n; }
 function persist(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(save)); }catch(e){} }
 
@@ -281,6 +317,10 @@ var SDK={playing:false,ready:false,kind:'',
     fin(); }};
 var adMute=false;
 function adMuted(on){ adMute=on; applyAudio(); }
+// Test hook: ?mocksdk fakes a portal SDK so both start paths can be checked. Never active otherwise.
+if(/[?&]mocksdk\b/.test(location.search||'')&&!window.PokiSDK){ var mockLog=function(m){ try{ document.title='SDK: '+m; }catch(e){} };
+  window.PokiSDK={init:function(){ mockLog('init'); return Promise.resolve(); },gameLoadingFinished:function(){ mockLog('loaded'); },gameplayStart:function(){ mockLog('gameplayStart'); },
+    gameplayStop:function(){ mockLog('gameplayStop'); },commercialBreak:function(cb){ mockLog('ad'); if(cb) cb(); return new Promise(function(r){ setTimeout(r,400); }); }}; }
 SDK.init();
 
 // ---------- audio (synthesised; resumed inside user gestures for iOS) ----------
@@ -319,26 +359,30 @@ var SFX={
 // Small looping tune: bass + pluck, 16 steps
 var BASS=[45,0,45,0,48,0,50,0,45,0,45,0,43,0,40,0], LEAD=[69,72,76,0,74,72,0,69,67,0,69,72,71,0,67,0];
 function mtof(m){return 440*Math.pow(2,(m-69)/12);}
+var MUS=[{k:0,bpm:112},{k:2,bpm:116},{k:-3,bpm:120},{k:5,bpm:124},{k:-2,bpm:132}];
 function startMusic(){ if(musicTimer) return; nextNote=AC.currentTime+0.1; musicTimer=setInterval(function(){
-  if(!AC||AC.state!=='running') return; var stepDur=60/112/2;
+  if(!AC||AC.state!=='running') return; var mw=MUS[worldOf(lvIdx)]||MUS[0], stepDur=60/mw.bpm/2;
   while(nextNote<AC.currentTime+0.25){ var b=BASS[noteIdx%16], l=LEAD[noteIdx%16], bar=Math.floor(noteIdx/16)%4;
-    if(b){ var o=AC.createOscillator(),g=AC.createGain(); o.type='triangle'; o.frequency.value=mtof(b+(bar===3?-2:0)); g.gain.setValueAtTime(0.5,nextNote); g.gain.exponentialRampToValueAtTime(0.001,nextNote+stepDur*1.8); o.connect(g); g.connect(musG); o.start(nextNote); o.stop(nextNote+stepDur*2); }
-    if(l&&bar%2===1){ var o2=AC.createOscillator(),g2=AC.createGain(); o2.type='square'; o2.frequency.value=mtof(l); g2.gain.setValueAtTime(0.12,nextNote); g2.gain.exponentialRampToValueAtTime(0.001,nextNote+stepDur*0.9); o2.connect(g2); g2.connect(musG); o2.start(nextNote); o2.stop(nextNote+stepDur); }
+    if(b){ var o=AC.createOscillator(),g=AC.createGain(); o.type='triangle'; o.frequency.value=mtof(b+mw.k+(bar===3?-2:0)); g.gain.setValueAtTime(0.5,nextNote); g.gain.exponentialRampToValueAtTime(0.001,nextNote+stepDur*1.8); o.connect(g); g.connect(musG); o.start(nextNote); o.stop(nextNote+stepDur*2); }
+    if(l&&bar%2===1){ var o2=AC.createOscillator(),g2=AC.createGain(); o2.type='square'; o2.frequency.value=mtof(l+mw.k); g2.gain.setValueAtTime(0.12,nextNote); g2.gain.exponentialRampToValueAtTime(0.001,nextNote+stepDur*0.9); o2.connect(g2); g2.connect(musG); o2.start(nextNote); o2.stop(nextNote+stepDur); }
     nextNote+=stepDur; noteIdx++; } },60); }
 
 // Phones and tablets show touch controls and touch hints from the very first frame.
 function isTouchDevice(){ try{ return (window.matchMedia&&matchMedia('(pointer: coarse)').matches)||navigator.maxTouchPoints>0; }catch(e){ return false; } }
 // A phone held upright: the level is wide, so ask for landscape instead of drawing a tiny strip.
+var QS=location.search||''; var FORCE_TOUCH=/[?&]touch\b/.test(QS);
 function portraitBlocked(){ return touchMode&&H>W&&Math.min(W,H)<820; }
 
 // ---------- game state ----------
 var mode='play', lvIdx=Math.min(save.unlocked,LEVELS.length)-1, L, S, prevP, deaths=0, frames=0, markers=[], parts=[], shake=0, hitstop=0,
     respawnT=0, winT=0, introT=0, started=false, anyInput=false, squash={x:1,y:1}, blinkT=120, springAnim={}, flipFlash=0,
-    trans=null, touchMode=isTouchDevice(), runDeaths=0, runFrames=0, firedAt={},
+    trans=null, touchMode=FORCE_TOUCH||isTouchDevice(), runDeaths=0, runFrames=0, firedAt={},
     LENS_MAX=150, lensE=150, lensOn=false, lensUsed=false, lensVis=0, lensAcc=0, lastStars=0;
 function loadLevel(i){ lvIdx=i; L=LEVELS[i]; applyWorld(worldOf(i)); lensE=LENS_MAX; lensUsed=false; lensOn=false; lensAcc=0; S=newState(L); prevP={x:S.p.x,y:S.p.y}; deaths=0; frames=0; markers=[]; parts=[];
   respawnT=0; winT=0; introT=0; firedAt={}; staticDirty=true; springAnim={}; }
 function respawn(){ staticDirty=true; S=newState(L); prevP={x:S.p.x,y:S.p.y}; firedAt={}; squash={x:1,y:1}; springAnim={}; }
+// Test hook: ?level=N opens that level directly (progress is not changed).
+(function(){ var m=/[?&]level=(\d+)/.exec(location.search||''); if(m){ var n=Math.max(1,Math.min(LEVELS.length,+m[1])); lvIdx=n-1; } })();
 loadLevel(lvIdx);
 
 // ---------- input ----------
@@ -347,7 +391,7 @@ var KEYMAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',
 window.addEventListener('keydown',function(e){ ensureAudio(); var k=KEYMAP[e.code];
   if(k||e.code==='Space'||e.code.indexOf('Arrow')===0) e.preventDefault();
   if(mode!=='play'){ menuKey(e.code); return; }
-  if(k){ keys[k]=true; touchMode=false; }
+  if(k){ keys[k]=true; if(!FORCE_TOUCH) touchMode=false; }
   if(e.code==='KeyP'||e.code==='Escape') openPause();
   else if(e.code==='KeyR'&&!e.repeat&&!S.won) respawn();
   else if(e.code==='KeyM'){ toggleSfx(); }
@@ -375,7 +419,7 @@ function pollPad(){ pad.l=pad.r=pad.j=pad.t=false; var gps=navigator.getGamepads
 var padStart=false;
 
 // ---------- menus ----------
-var buttons=[], focusIdx=0;
+var buttons=[], focusIdx=0, lastNavCount=1;
 function hitButton(x,y){ for(var i=buttons.length-1;i>=0;i--){ var b=buttons[i]; if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h) return b; } return null; }
 function menuKey(code){ var nav=buttons.filter(function(b){return b.nav;}); if(!nav.length) return;
   if(code==='ArrowDown'||code==='ArrowRight'||code==='KeyS'||code==='KeyD'){ focusIdx=(focusIdx+1)%nav.length; SFX.click(); }
@@ -389,6 +433,21 @@ function toggleSfx(){ save.sfx=!save.sfx; persist(); applyAudio(); }
 function toggleMusic(){ save.music=!save.music; persist(); applyAudio(); }
 document.addEventListener('visibilitychange',function(){ if(document.hidden){ openPause(); if(AC) AC.suspend()['catch'](function(){}); } });
 window.addEventListener('blur',function(){ openPause(); });
+
+// ---------- share, toast, fullscreen ----------
+var toast={msg:'',t:0};
+function showToast(m){ toast.msg=m; toast.t=150; }
+function canShare(){ return !SDK.kind; } // portals handle their own sharing
+function shareRun(txt){ var url=location.origin+location.pathname;
+  try{ if(navigator.share){ navigator.share({title:'The Floor Is Lying',text:txt,url:url})['catch'](function(){}); return; } }catch(e){}
+  var full=txt+' '+url;
+  try{ navigator.clipboard.writeText(full).then(function(){ showToast('Link copied. Paste it to a friend!'); },function(){ showToast(url); }); }catch(e){ showToast(url); } }
+function fsOn(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
+function fsAble(){ var d=document.documentElement; return !SDK.kind&&!!(d.requestFullscreen||d.webkitRequestFullscreen); }
+function toggleFullscreen(){ try{ if(fsOn()){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); return; }
+  var d=document.documentElement, rq=d.requestFullscreen||d.webkitRequestFullscreen; var pr=rq.call(d,{navigationUI:'hide'});
+  var lock=function(){ try{ screen.orientation.lock('landscape')['catch'](function(){}); }catch(e){} };
+  if(pr&&pr.then) pr.then(lock,function(){}); else lock(); }catch(e){} }
 
 // ---------- simulation tick ----------
 function tick(){
@@ -549,8 +608,9 @@ function updateParts(dt){ for(var i=parts.length-1;i>=0;i--){ var q=parts[i]; q.
 function drawParts(g){ parts.forEach(function(q){ g.globalAlpha=Math.max(0,Math.min(1,q.life/q.max*1.4)); g.fillStyle=q.c; g.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s); }); g.globalAlpha=1; }
 
 // ---------- UI ----------
-function button(id,x,y,w,h,label,fn,opt){ opt=opt||{}; var b={id:id,x:x,y:y,w:w,h:h,fn:fn,nav:opt.nav!==false}; buttons.push(b);
-  var navList=buttons.filter(function(q){return q.nav;}), focused=b.nav&&mode!=='play'&&navList[focusIdx%navList.length]===b&&!touchMode;
+function button(id,x,y,w,h,label,fn,opt){ opt=opt||{}; var b={id:id,x:x,y:y,w:w,h:h,fn:fn,nav:opt.nav!==false};
+  var navPos=buttons.filter(function(q){return q.nav;}).length; buttons.push(b);
+  var focused=b.nav&&mode!=='play'&&navPos===((focusIdx%lastNavCount)+lastNavCount)%lastNavCount&&!touchMode;
   var hov=hover.x>=x&&hover.x<=x+w&&hover.y>=y&&hover.y<=y+h;
   ctx.fillStyle=opt.primary?C.player:(hov||focused?'#3d3470':'#2a2350'); rr(ctx,x,y,w,h,10); ctx.fill();
   if(focused||hov){ ctx.strokeStyle=opt.primary?'#fff':C.lip; ctx.lineWidth=2; rr(ctx,x+1,y+1,w-2,h-2,9); ctx.stroke(); }
@@ -571,6 +631,8 @@ function drawHUD(){
   text(String(deaths),dx-145,27,18,C.ui,'left',800); text(fmtTime(frames),dx-95,27,16,C.uiDim,'left',700);
   iconBtn('mute',VW-100,9,function(x,y){ ctx.fillStyle=C.ui; ctx.beginPath(); ctx.moveTo(x+9,y+14); ctx.lineTo(x+14,y+14); ctx.lineTo(x+20,y+9); ctx.lineTo(x+20,y+27); ctx.lineTo(x+14,y+22); ctx.lineTo(x+9,y+22); ctx.fill();
     ctx.strokeStyle=save.sfx?C.ui:C.danger; ctx.lineWidth=2.4; ctx.beginPath(); if(save.sfx){ ctx.arc(x+21,y+18,6,-0.9,0.9); } else { ctx.moveTo(x+23,y+13); ctx.lineTo(x+30,y+23); ctx.moveTo(x+30,y+13); ctx.lineTo(x+23,y+23); } ctx.stroke(); }, toggleSfx);
+  if(touchMode&&fsAble()) iconBtn('fs',VW-144,9,function(x,y){ ctx.strokeStyle=C.ui; ctx.lineWidth=2.6; ctx.beginPath();
+    [[9,15,9,9,15,9],[21,9,27,9,27,15],[27,21,27,27,21,27],[15,27,9,27,9,21]].forEach(function(q){ ctx.moveTo(x+q[0],y+q[1]); ctx.lineTo(x+q[2],y+q[3]); ctx.lineTo(x+q[4],y+q[5]); }); ctx.stroke(); }, toggleFullscreen);
   iconBtn('pause',VW-56,9,function(x,y){ ctx.fillStyle=C.ui; ctx.fillRect(x+12,y+10,4,16); ctx.fillRect(x+20,y+10,4,16); }, openPause);
   if(S.inv||flipFlash>0){ if(flipFlash>0) flipFlash--; var a=S.inv?0.35+0.15*Math.sin(S.f*0.15):flipFlash/60*0.4;
     ctx.strokeStyle='rgba(255,93,200,'+a.toFixed(2)+')'; ctx.lineWidth=10; ctx.strokeRect(5,5,VW-10,VH-10);
@@ -580,17 +642,16 @@ function drawHUD(){
     else { text(L.def.name,VW/2,150,44,C.ui,'center',900); text(touchMode?L.def.sub.replace('Hold SHIFT','Hold the eye button'):L.def.sub,VW/2,192,20,C.uiDim,'center',600); } ctx.globalAlpha=1; }
   // The Truth Lens is the game's twist: teach it in level 1, as soon as the player has moved.
   if(lvIdx<=1&&!save.lensSeen&&introT>60&&!S.won&&(lvIdx===1||anyInput)){ var pa=0.8+0.2*Math.sin(S.f*0.12); ctx.globalAlpha=pa;
-    ctx.fillStyle=C.panel; rr(ctx,VW/2-190,236,380,58,14); ctx.fill(); ctx.strokeStyle=C.truth; ctx.lineWidth=2; rr(ctx,VW/2-189,237,378,56,13); ctx.stroke();
-    if(touchMode){ eyeIcon(ctx,VW/2-150,265,14,C.truth,1); text('Hold the eye button to see the truth',VW/2+16,265,17,C.ui,'center',800); }
-    else { ctx.fillStyle='#2a2350'; rr(ctx,VW/2-170,248,84,34,7); ctx.fill(); ctx.strokeStyle=C.truth; rr(ctx,VW/2-169,249,82,32,6); ctx.stroke(); text('SHIFT',VW/2-128,266,15,C.truth,'center',900);
-      text('hold to see the truth',VW/2+46,265,18,C.ui,'center',800); } ctx.globalAlpha=1; }
+    ctx.fillStyle=C.panel; rr(ctx,VW/2-165,236,330,58,14); ctx.fill(); ctx.strokeStyle=C.truth; ctx.lineWidth=2; rr(ctx,VW/2-164,237,328,56,13); ctx.stroke();
+    if(touchMode){ eyeIcon(ctx,VW/2-138,265,14,C.truth,1); text('Hold the eye button to see the truth',VW/2+16,265,15,C.ui,'center',800); }
+    else { ctx.fillStyle='#2a2350'; rr(ctx,VW/2-150,248,84,34,7); ctx.fill(); ctx.strokeStyle=C.truth; rr(ctx,VW/2-149,249,82,32,6); ctx.stroke(); text('SHIFT',VW/2-108,266,15,C.truth,'center',900);
+      text('hold to see the truth',VW/2-52,265,18,C.ui,'left',800); } ctx.globalAlpha=1; }
   else if(deaths>=3&&!lensUsed&&lensE>0&&lvIdx>=1&&!S.won&&!S.dead){ text(touchMode?'Stuck? Hold the eye button to see the truth.':'Stuck? Hold SHIFT to see the truth.',VW/2,78,15,C.truth,'center',800); }
   if(lvIdx===0&&!anyInput){ var t=S.f; ctx.globalAlpha=0.75+0.25*Math.sin(t*0.1);
     if(touchMode) text('Use ◀ ▶ to move · tap ▲ to jump',VW/2,270,18,C.ui,'center',700);
     else { keycap(VW/2-130,252,'←'); keycap(VW/2-92,252,'→'); text('move',VW/2-40,270,18,C.ui,'left',700); keycap(VW/2+40,252,'↑'); text('or Space to jump',VW/2+80,270,18,C.ui,'left',700); }
     ctx.globalAlpha=1; }
-  if(S.won&&winT>8){ var a2=Math.min(1,(winT-8)/10); ctx.globalAlpha=a2; ctx.fillStyle=C.panel; rr(ctx,VW/2-170,200,340,92,16); ctx.fill();
-    ctx.fillStyle=C.panel; rr(ctx,VW/2-200,180,400,150,16); ctx.fill();
+  if(S.won&&winT>8){ var a2=Math.min(1,(winT-8)/10); ctx.globalAlpha=a2;     ctx.fillStyle=C.panel; rr(ctx,VW/2-200,180,400,150,16); ctx.fill();
     text('Level clear',VW/2,212,30,C.player,'center',900);
     text(deaths===0?'Flawless. Suspicious.':deaths+(deaths===1?' death':' deaths')+' · '+fmtTime(frames),VW/2,244,17,C.ui,'center',700);
     var labels=['Cleared','3 deaths or fewer','No Truth Lens'], got=[true,deaths<=3,!lensUsed];
@@ -623,33 +684,35 @@ function drawRotate(){ var g=ctx, cx=W/2, cy=H/2, s=Math.min(W,H)/390, t=perform
   var ex=cx+Math.cos(-1.2)*92*s, ey=cy-20*s+Math.sin(-1.2)*92*s; g.fillStyle=C.truth; g.beginPath(); g.moveTo(ex+10*s,ey+2*s); g.lineTo(ex-6*s,ey-8*s); g.lineTo(ex-4*s,ey+12*s); g.fill();
   text('Rotate your phone',cx,cy+110*s,24*s,C.ui,'center',900);
   text('This game plays sideways.',cx,cy+142*s,16*s,C.uiDim,'center',700); }
-function drawPause(){ ctx.fillStyle='rgba(12,10,26,.72)'; ctx.fillRect(0,0,VW,VH);
-  ctx.fillStyle=C.panel; rr(ctx,VW/2-170,90,340,370,18); ctx.fill(); text('Paused',VW/2,132,34,C.ui,'center',900);
+function drawPause(){ ctx.fillStyle='rgba(12,10,26,.72)'; ctx.fillRect(0,0,VW,VH); var sh=canShare();
+  ctx.fillStyle=C.panel; rr(ctx,VW/2-170,90,340,sh?400:344,18); ctx.fill(); text('Paused',VW/2,132,34,C.ui,'center',900);
   text('Level '+(lvIdx+1)+' · '+deaths+' deaths',VW/2,166,16,C.uiDim,'center',700);
   var y=192; button('resume',VW/2-130,y,260,46,'Resume',resume,{primary:true});
   button('restart',VW/2-130,y+56,260,46,'Restart level',function(){ resume(); respawn(); deaths=0; frames=0; markers=[]; });
   button('levels',VW/2-130,y+112,260,46,'Levels',function(){ mode='levels'; focusIdx=0; });
   button('sfx',VW/2-130,y+168,125,46,'Sound: '+(save.sfx?'On':'Off'),toggleSfx,{size:'700 15px'});
-  button('music',VW/2+5,y+168,125,46,'Music: '+(save.music?'On':'Off'),toggleMusic,{size:'700 15px'}); }
+  button('music',VW/2+5,y+168,125,46,'Music: '+(save.music?'On':'Off'),toggleMusic,{size:'700 15px'});
+  if(sh) button('share',VW/2-130,y+224,260,46,'Challenge a friend',function(){ shareRun('The Floor Is Lying has fooled me '+save.totalDeaths+' times so far. Bet it fools you too.'); }); }
 function drawLevels(){ ctx.fillStyle='rgba(12,10,26,.86)'; ctx.fillRect(0,0,VW,VH); text('Levels',VW/2,52,32,C.ui,'center',900);
   star(ctx,VW-150,52,10,C.player); text(starTotal()+' / '+(LEVELS.length*3),VW-134,53,16,C.ui,'left',800);
-  var cols=5,bw=150,bh=68,gap=12,x0=VW/2-(cols*bw+(cols-1)*gap)/2;
-  for(var i=0;i<LEVELS.length;i++){ (function(i){ var x=x0+(i%cols)*(bw+gap), y=88+Math.floor(i/cols)*(bh+gap), open=i<save.unlocked, w=worldOf(i);
+  var cols=5,bw=150,bh=58,gap=9,x0=VW/2-(cols*bw+(cols-1)*gap)/2;
+  for(var i=0;i<LEVELS.length;i++){ (function(i){ var x=x0+(i%cols)*(bw+gap), y=84+Math.floor(i/cols)*(bh+gap), open=i<save.unlocked, w=worldOf(i);
     button('lv'+i,x,y,bw,bh,'',open?function(){ startTrans(function(){ loadLevel(i); mode='play'; if(started) SDK.start(); applyAudio(); }); mode='play'; }:function(){},{nav:open});
     var col=(PALS[w].lip||BASEPAL.lip); text(String(i+1),x+16,y+bh/2,26,open?col:'#5a5185','left',900);
-    if(open){ var st=save.stars[i]|0; for(var k=0;k<3;k++) star(ctx,x+bw-64+k*22,y+24,8,k<st?C.player:'#3a3266');
-      text(save.best[i]!==undefined?'best: '+save.best[i]+' ☠':'new',x+bw-42,y+48,11,C.uiDim,'center',700); }
+    if(open){ var st=save.stars[i]|0; for(var k=0;k<3;k++) star(ctx,x+bw-64+k*22,y+20,8,k<st?C.player:'#3a3266');
+      text(save.best[i]!==undefined?'best: '+save.best[i]+' ☠':'new',x+bw-42,y+42,11,C.uiDim,'center',700); }
     else text('locked',x+bw-42,y+bh/2,12,'#5a5185','center',700);
     if(i%cols===0) text(WORLDS[w].toUpperCase(),x-12,y+bh/2,10,col,'right',800); })(i); }
-  button('back',VW/2-100,418,200,44,'Back',function(){ mode='pause'; focusIdx=0; });
-  text('Total deaths: '+save.totalDeaths,VW/2,490,14,C.uiDim,'center',700); }
+  button('back',VW/2-100,428,200,44,'Back',function(){ mode='pause'; focusIdx=0; });
+  text('Total deaths: '+save.totalDeaths,VW/2,500,14,C.uiDim,'center',700); }
 function drawEnd(){ ctx.fillStyle='rgba(12,10,26,.8)'; ctx.fillRect(0,0,VW,VH);
   text('You beat every lie.',VW/2,150,46,C.player,'center',900);
   text(runDeaths+' deaths along the way · '+fmtTime(runFrames),VW/2,200,20,C.ui,'center',700);
   star(ctx,VW/2-46,236,13,C.player); text(starTotal()+' / '+(LEVELS.length*3)+' stars',VW/2-26,237,20,C.ui,'left',800);
   text('Earn all three stars: clear it, die 3 times or fewer, and never use the Truth Lens.',VW/2,270,15,C.uiDim,'center',600);
   button('again',VW/2-130,300,260,50,'Play again',function(){ runDeaths=0; runFrames=0; startTrans(function(){ loadLevel(0); mode='play'; SDK.start(); }); mode='play'; },{primary:true});
-  button('lvs',VW/2-130,362,260,46,'Levels',function(){ mode='levels'; focusIdx=0; }); }
+  button('lvs',VW/2-130,362,260,46,'Levels',function(){ mode='levels'; focusIdx=0; });
+  if(canShare()) button('share2',VW/2-130,418,260,46,'Challenge a friend',function(){ shareRun('I beat all '+LEVELS.length+' levels of The Floor Is Lying with '+runDeaths+' deaths and '+starTotal()+' stars. Your turn.'); }); }
 
 // ---------- frame ----------
 var acc=0,last=0;
@@ -665,8 +728,12 @@ function render(alpha){
   ctx.setTransform(DPR*scale,0,0,DPR*scale,DPR*offX,DPR*offY);
   buttons=[];
   if(mode==='play'){ drawHUD(); } else { drawHUD(); buttons=[]; if(mode==='pause') drawPause(); else if(mode==='levels') drawLevels(); else drawEnd(); }
+  lastNavCount=Math.max(1,buttons.filter(function(q){return q.nav;}).length);
   if(trans){ var k=trans.t<trans.mid?trans.t/trans.mid:1-(trans.t-trans.mid)/(trans.end-trans.mid), r=(1-k)*720;
     ctx.fillStyle='#0d0b1c'; ctx.beginPath(); ctx.rect(0,0,VW,VH); ctx.arc(S.p.x+PW/2,S.p.y+PHT/2,Math.max(0,r),0,Math.PI*2,true); ctx.fill('evenodd'); }
+  if(toast.t>0){ toast.t--; ctx.globalAlpha=Math.min(1,toast.t/20); ctx.font='800 16px '+FONT; var tw=ctx.measureText(toast.msg).width+36;
+    ctx.fillStyle='rgba(21,18,43,.95)'; rr(ctx,VW/2-tw/2,16,tw,40,12); ctx.fill(); ctx.strokeStyle=C.truth; ctx.lineWidth=2; rr(ctx,VW/2-tw/2+1,17,tw-2,38,11); ctx.stroke();
+    text(toast.msg,VW/2,36,16,C.ui,'center',800); ctx.globalAlpha=1; }
   ctx.restore(); drawTouch();
 }
 function frame(now){
