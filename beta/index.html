@@ -419,7 +419,7 @@ function pollPad(){ pad.l=pad.r=pad.j=pad.t=false; var gps=navigator.getGamepads
 var padStart=false;
 
 // ---------- menus ----------
-var buttons=[], focusIdx=0;
+var buttons=[], focusIdx=0, lastNavCount=1;
 function hitButton(x,y){ for(var i=buttons.length-1;i>=0;i--){ var b=buttons[i]; if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h) return b; } return null; }
 function menuKey(code){ var nav=buttons.filter(function(b){return b.nav;}); if(!nav.length) return;
   if(code==='ArrowDown'||code==='ArrowRight'||code==='KeyS'||code==='KeyD'){ focusIdx=(focusIdx+1)%nav.length; SFX.click(); }
@@ -608,8 +608,9 @@ function updateParts(dt){ for(var i=parts.length-1;i>=0;i--){ var q=parts[i]; q.
 function drawParts(g){ parts.forEach(function(q){ g.globalAlpha=Math.max(0,Math.min(1,q.life/q.max*1.4)); g.fillStyle=q.c; g.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s); }); g.globalAlpha=1; }
 
 // ---------- UI ----------
-function button(id,x,y,w,h,label,fn,opt){ opt=opt||{}; var b={id:id,x:x,y:y,w:w,h:h,fn:fn,nav:opt.nav!==false}; buttons.push(b);
-  var navList=buttons.filter(function(q){return q.nav;}), focused=b.nav&&mode!=='play'&&navList[focusIdx%navList.length]===b&&!touchMode;
+function button(id,x,y,w,h,label,fn,opt){ opt=opt||{}; var b={id:id,x:x,y:y,w:w,h:h,fn:fn,nav:opt.nav!==false};
+  var navPos=buttons.filter(function(q){return q.nav;}).length; buttons.push(b);
+  var focused=b.nav&&mode!=='play'&&navPos===((focusIdx%lastNavCount)+lastNavCount)%lastNavCount&&!touchMode;
   var hov=hover.x>=x&&hover.x<=x+w&&hover.y>=y&&hover.y<=y+h;
   ctx.fillStyle=opt.primary?C.player:(hov||focused?'#3d3470':'#2a2350'); rr(ctx,x,y,w,h,10); ctx.fill();
   if(focused||hov){ ctx.strokeStyle=opt.primary?'#fff':C.lip; ctx.lineWidth=2; rr(ctx,x+1,y+1,w-2,h-2,9); ctx.stroke(); }
@@ -684,7 +685,7 @@ function drawRotate(){ var g=ctx, cx=W/2, cy=H/2, s=Math.min(W,H)/390, t=perform
   text('Rotate your phone',cx,cy+110*s,24*s,C.ui,'center',900);
   text('This game plays sideways.',cx,cy+142*s,16*s,C.uiDim,'center',700); }
 function drawPause(){ ctx.fillStyle='rgba(12,10,26,.72)'; ctx.fillRect(0,0,VW,VH); var sh=canShare();
-  ctx.fillStyle=C.panel; rr(ctx,VW/2-170,90,340,sh?426:370,18); ctx.fill(); text('Paused',VW/2,132,34,C.ui,'center',900);
+  ctx.fillStyle=C.panel; rr(ctx,VW/2-170,90,340,sh?400:344,18); ctx.fill(); text('Paused',VW/2,132,34,C.ui,'center',900);
   text('Level '+(lvIdx+1)+' · '+deaths+' deaths',VW/2,166,16,C.uiDim,'center',700);
   var y=192; button('resume',VW/2-130,y,260,46,'Resume',resume,{primary:true});
   button('restart',VW/2-130,y+56,260,46,'Restart level',function(){ resume(); respawn(); deaths=0; frames=0; markers=[]; });
@@ -727,11 +728,12 @@ function render(alpha){
   ctx.setTransform(DPR*scale,0,0,DPR*scale,DPR*offX,DPR*offY);
   buttons=[];
   if(mode==='play'){ drawHUD(); } else { drawHUD(); buttons=[]; if(mode==='pause') drawPause(); else if(mode==='levels') drawLevels(); else drawEnd(); }
+  lastNavCount=Math.max(1,buttons.filter(function(q){return q.nav;}).length);
   if(trans){ var k=trans.t<trans.mid?trans.t/trans.mid:1-(trans.t-trans.mid)/(trans.end-trans.mid), r=(1-k)*720;
     ctx.fillStyle='#0d0b1c'; ctx.beginPath(); ctx.rect(0,0,VW,VH); ctx.arc(S.p.x+PW/2,S.p.y+PHT/2,Math.max(0,r),0,Math.PI*2,true); ctx.fill('evenodd'); }
   if(toast.t>0){ toast.t--; ctx.globalAlpha=Math.min(1,toast.t/20); ctx.font='800 16px '+FONT; var tw=ctx.measureText(toast.msg).width+36;
-    ctx.fillStyle='rgba(21,18,43,.95)'; rr(ctx,VW/2-tw/2,92,tw,40,12); ctx.fill(); ctx.strokeStyle=C.truth; ctx.lineWidth=2; rr(ctx,VW/2-tw/2+1,93,tw-2,38,11); ctx.stroke();
-    text(toast.msg,VW/2,112,16,C.ui,'center',800); ctx.globalAlpha=1; }
+    ctx.fillStyle='rgba(21,18,43,.95)'; rr(ctx,VW/2-tw/2,16,tw,40,12); ctx.fill(); ctx.strokeStyle=C.truth; ctx.lineWidth=2; rr(ctx,VW/2-tw/2+1,17,tw-2,38,11); ctx.stroke();
+    text(toast.msg,VW/2,36,16,C.ui,'center',800); ctx.globalAlpha=1; }
   ctx.restore(); drawTouch();
 }
 function frame(now){
