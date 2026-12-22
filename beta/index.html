@@ -389,7 +389,7 @@ var keys={l:false,r:false,j:false,t:false}, touch={l:false,r:false,j:false,t:fal
 var KEYMAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyZ:'j'};
 window.addEventListener('keydown',function(e){ ensureAudio(); var k=KEYMAP[e.code];
   if(k||e.code==='Space'||e.code.indexOf('Arrow')===0) e.preventDefault();
-  if(mode==='edit'){ if(!trans) edKey(e.code); return; }
+  if(mode==='edit'){ if(trans){ if(k) keys[k]=true; } else edKey(e.code); return; }
   if(mode!=='play'){ menuKey(e.code); return; }
   if(k){ keys[k]=true; if(!FORCE_TOUCH) touchMode=false; }
   if(e.code==='KeyP'||e.code==='Escape') openPause();
@@ -771,7 +771,7 @@ function edIcon(k,cx,cy){ var g=ctx; g.save(); g.translate(cx,cy);
   g.restore(); }
 // Marks over the level that only the maker sees, so the traps are clear while building
 function drawEditMarks(g){ for(var y=ED_TOP;y<GH;y++) for(var x=0;x<GW;x++){ var c=ED.g[y][x], px=x*T, py=y*T;
-    if(c==='F'){ g.strokeStyle='rgba(255,93,115,.95)'; g.lineWidth=2; g.setLineDash([5,4]); g.strokeRect(px+2,py+2,T-4,T-4); g.setLineDash([]); }
+    if(c==='F'){ g.fillStyle='rgba(255,93,115,.22)'; g.fillRect(px,py,T,T); g.strokeStyle='rgba(255,93,115,.95)'; g.lineWidth=2; g.setLineDash([5,4]); g.strokeRect(px+2,py+2,T-4,T-4); g.setLineDash([]); }
     else if(c==='C'){ g.fillStyle='rgba(255,93,115,.95)'; g.beginPath(); g.moveTo(px+9,py+T-6); g.lineTo(px+21,py+T-6); g.lineTo(px+15,py+T+2); g.fill(); }
     else if(c==='H'){ g.strokeStyle='rgba(255,93,115,.95)'; g.lineWidth=2; g.beginPath(); for(var i=0;i<2;i++){ g.moveTo(px+i*15,py+T); g.lineTo(px+7.5+i*15,py+13); g.lineTo(px+15+i*15,py+T); } g.stroke(); }
     else if(c==='R'){ g.strokeStyle=C.truth; g.lineWidth=2; g.setLineDash([5,4]); rr(g,px+1,py-T,28,60,4); g.stroke(); g.setLineDash([]); g.fillStyle=C.truth; g.font='800 9px '+FONT; g.textAlign='center'; g.fillText('RUNS',px+15,py-T-6); } }
@@ -820,8 +820,8 @@ function render(alpha){
   if(trans){ var k=trans.t<trans.mid?trans.t/trans.mid:1-(trans.t-trans.mid)/(trans.end-trans.mid), r=(1-k)*720;
     ctx.fillStyle='#0d0b1c'; ctx.beginPath(); ctx.rect(0,0,VW,VH); ctx.arc(S.p.x+PW/2,S.p.y+PHT/2,Math.max(0,r),0,Math.PI*2,true); ctx.fill('evenodd'); }
   if(toast.t>0){ toast.t--; ctx.globalAlpha=Math.min(1,toast.t/20); ctx.font='800 16px '+FONT; var tw=ctx.measureText(toast.msg).width+36;
-    ctx.fillStyle='rgba(21,18,43,.95)'; rr(ctx,VW/2-tw/2,16,tw,40,12); ctx.fill(); ctx.strokeStyle=C.truth; ctx.lineWidth=2; rr(ctx,VW/2-tw/2+1,17,tw-2,38,11); ctx.stroke();
-    text(toast.msg,VW/2,36,16,C.ui,'center',800); ctx.globalAlpha=1; }
+    var ty0=mode==='edit'?110:16; ctx.fillStyle='rgba(21,18,43,.95)'; rr(ctx,VW/2-tw/2,ty0,tw,40,12); ctx.fill(); ctx.strokeStyle=C.truth; ctx.lineWidth=2; rr(ctx,VW/2-tw/2+1,ty0+1,tw-2,38,11); ctx.stroke();
+    text(toast.msg,VW/2,ty0+20,16,C.ui,'center',800); ctx.globalAlpha=1; }
   ctx.restore(); drawTouch();
 }
 function frame(now){
