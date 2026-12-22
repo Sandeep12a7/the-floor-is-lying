@@ -1,0 +1,15 @@
+{
+  "name": "The Floor Is Lying",
+  "short_name": "Floor Is Lying",
+  "description": "A troll platformer where nothing is what it seems.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d0b1c",
+  "theme_color": "#15122b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
