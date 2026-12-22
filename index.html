@@ -51,7 +51,7 @@ var LEVEL_DEFS=[
   traps:[{g:'c',type:'fall',land:true,delay:2,trig:[13,10,13,14]},{g:'d',type:'fall',land:true,delay:2,trig:[24,10,24,14]}]},
  {name:"Hop Fast",sub:"Platforms are safe. Trust them.",fill:J(FLOOR,R(9,14,22,14,'^'),R(10,12,11,12,'#'),R(15,12,16,12,'b'),R(20,12,21,12,'#'),pt(3,14,'P'),pt(28,14,'D')),
   traps:[{g:'b',type:'fall',delay:8,trig:[15,11,16,11]}]},
- {name:"Door Dash",sub:"The exit is right there.",fill:J(FLOOR,R(0,7,4,7,'#'),R(9,12,10,12,'#'),R(6,9,7,9,'e'),pt(12,14,'P'),pt(28,14,'D')),
+ {name:"Door Dash",sub:"The exit is right there.",fill:J(FLOOR,R(0,7,4,7,'#'),R(9,12,10,12,'#'),R(6,9,7,9,'e'),R(5,14,8,14,'^'),pt(12,14,'P'),pt(28,14,'D')),
   traps:[{type:'door',to:[2,6],speed:900,trig:[20,9,22,14]},{g:'e',type:'vanish',delay:12,trig:[6,8,7,8]}]},
  // ---- World 2: Tide — lies stack up ----
  {name:"Fake Floor",sub:"Mind the gap. There isn't one.",fill:J(R(0,15,31,15,'#'),R(0,17,31,17,'#'),R(0,16,11,16,'#'),R(16,16,31,16,'#'),R(12,16,15,16,'^'),R(12,15,15,15,'f'),pt(2,14,'P'),pt(29,14,'D')),
@@ -94,7 +94,7 @@ var LEVEL_DEFS=[
   traps:[{type:'fakedoor',at:[8,14]},{type:'fakedoor',at:[14,14]},{type:'fakedoor',at:[20,14]},{g:'1',type:'spikes',trig:[16,0,16,14]},
          {type:'invert',trig:[22,0,22,14]},{type:'door',to:[4,14],speed:600,trig:[23,0,24,14]}]},
  {name:"Elevator Pitch",sub:"Going up? Hold on tight.",fill:J(FLOOR,R(4,14,5,14,'e'),R(7,14,31,14,'^'),R(7,7,31,7,'#'),R(14,7,17,7,'a'),R(22,6,23,6,'2'),R(25,2,27,3,'c'),pt(2,14,'P'),pt(29,6,'D')),
-  traps:[{g:'e',type:'slide',dx:0,dy:-7,speed:80,trig:[4,13,5,13]},{g:'a',type:'fall',delay:6,trig:[14,0,14,6]},{g:'2',type:'spikes',trig:[20,0,20,6]},{g:'c',type:'fall',land:true,delay:2,trig:[24,0,24,6]}]},
+  traps:[{g:'e',type:'loop',dx:0,dy:-7,speed:80},{g:'a',type:'fall',delay:6,trig:[14,0,14,6]},{g:'2',type:'spikes',trig:[20,0,20,6]},{g:'c',type:'fall',land:true,delay:2,trig:[24,0,24,6]}]},
  {name:"Upside Down Town",sub:"Bounce first. Think later.",fill:J(FLOOR,R(9,14,19,14,'^'),pt(7,14,'*'),R(10,6,19,6,'#'),R(14,6,15,6,'v'),R(26,14,26,14,'3'),pt(2,14,'P'),pt(29,14,'D')),
   traps:[{type:'invert',trig:[11,0,11,5]},{g:'v',type:'vanish',trig:[12,0,12,5]},{type:'invert',trig:[23,0,23,14]},{g:'3',type:'spikes',trig:[25,0,25,14]}]},
  {name:"The Last Lie",sub:"This time it's honest. Promise.",fill:J(FLOOR,R(5,15,9,17,'a'),R(16,6,18,8,'c'),R(25,12,26,12,'f'),R(27,9,28,9,'f'),R(29,6,31,6,'f'),pt(1,14,'P'),pt(27,14,'D')),
@@ -579,12 +579,14 @@ function drawHUD(){
   text((lvIdx+1)+'',20,26,22,C.player); text(L.def.name,(lvIdx>=9?52:46),26,18,C.ui,'left',700);
   text(WORLDS[worldOf(lvIdx)].toUpperCase()+' · WORLD '+(worldOf(lvIdx)+1),20,50,11,C.uiDim,'left',800);
   star(ctx,VW/2-62,27,8,frames<=PAR?C.player:'#3a3266'); text('Under 0:20',VW/2-48,28,14,frames<=PAR?C.ui:C.uiDim,'left',800);
-  var dx=VW-120; ctx.fillStyle=C.danger; ctx.beginPath(); ctx.arc(dx-160,26,8,Math.PI,0); ctx.lineTo(dx-154,34); ctx.lineTo(dx-166,34); ctx.fill();
-  ctx.fillStyle=C.bgTop; ctx.fillRect(dx-164,24,3,3); ctx.fillRect(dx-158,24,3,3);
-  text(String(deaths),dx-145,27,18,C.ui,'left',800); text(fmtTime(frames),dx-95,27,16,C.uiDim,'left',700);
+  var re=(touchMode&&fsAble()?VW-188:VW-144)-16, dx=re-80; ctx.fillStyle=C.danger; ctx.beginPath(); ctx.arc(dx,26,8,Math.PI,0); ctx.lineTo(dx+6,34); ctx.lineTo(dx-6,34); ctx.fill();
+  ctx.fillStyle=C.bgTop; ctx.fillRect(dx-4,24,3,3); ctx.fillRect(dx+2,24,3,3);
+  text(String(deaths),dx+15,27,18,C.ui,'left',800); text(fmtTime(frames),re,27,16,C.uiDim,'right',700);
   iconBtn('mute',VW-100,9,function(x,y){ ctx.fillStyle=C.ui; ctx.beginPath(); ctx.moveTo(x+9,y+14); ctx.lineTo(x+14,y+14); ctx.lineTo(x+20,y+9); ctx.lineTo(x+20,y+27); ctx.lineTo(x+14,y+22); ctx.lineTo(x+9,y+22); ctx.fill();
     ctx.strokeStyle=save.sfx?C.ui:C.danger; ctx.lineWidth=2.4; ctx.beginPath(); if(save.sfx){ ctx.arc(x+21,y+18,6,-0.9,0.9); } else { ctx.moveTo(x+23,y+13); ctx.lineTo(x+30,y+23); ctx.moveTo(x+30,y+13); ctx.lineTo(x+23,y+23); } ctx.stroke(); }, toggleSfx);
-  if(touchMode&&fsAble()) iconBtn('fs',VW-144,9,function(x,y){ ctx.strokeStyle=C.ui; ctx.lineWidth=2.6; ctx.beginPath();
+  iconBtn('restart',VW-144,9,function(x,y){ ctx.strokeStyle=C.ui; ctx.lineWidth=2.6; ctx.beginPath(); ctx.arc(x+18,y+19,8,-0.6,Math.PI*1.45); ctx.stroke();
+    ctx.fillStyle=C.ui; ctx.beginPath(); ctx.moveTo(x+28,y+9); ctx.lineTo(x+28,y+18); ctx.lineTo(x+19,y+15); ctx.closePath(); ctx.fill(); }, function(){ if(mode==='play'&&!S.won) respawn(); });
+  if(touchMode&&fsAble()) iconBtn('fs',VW-188,9,function(x,y){ ctx.strokeStyle=C.ui; ctx.lineWidth=2.6; ctx.beginPath();
     [[9,15,9,9,15,9],[21,9,27,9,27,15],[27,21,27,27,21,27],[15,27,9,27,9,21]].forEach(function(q){ ctx.moveTo(x+q[0],y+q[1]); ctx.lineTo(x+q[2],y+q[3]); ctx.lineTo(x+q[4],y+q[5]); }); ctx.stroke(); }, toggleFullscreen);
   iconBtn('pause',VW-56,9,function(x,y){ ctx.fillStyle=C.ui; ctx.fillRect(x+12,y+10,4,16); ctx.fillRect(x+20,y+10,4,16); }, openPause);
   if(S.inv||flipFlash>0){ if(flipFlash>0) flipFlash--; var a=S.inv?0.35+0.15*Math.sin(S.f*0.15):flipFlash/60*0.4;
