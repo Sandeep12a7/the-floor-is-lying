@@ -1,7 +1,7 @@
 {
   "name": "The Floor Is Lying",
   "short_name": "Floor Is Lying",
-  "description": "A troll platformer where nothing is what it seems. Hold the Truth Lens to see the lies.",
+  "description": "A troll platformer where nothing is what it seems.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

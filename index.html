@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>The Floor Is Lying</title>
-<meta name="description" content="A troll platformer where nothing is what it seems. 25 levels of fake floors, runaway doors and flipped controls. Hold the Truth Lens to see the lies.">
+<meta name="description" content="A troll platformer where nothing is what it seems. 25 levels of fake floors, runaway doors and flipped controls.">
 <meta name="theme-color" content="#15122b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -45,7 +45,7 @@ var LEVEL_DEFS=[
  // ---- World 1: Dusk — one lie at a time ----
  {name:"Warm Welcome",sub:"Just walk to the door.",fill:J(FLOOR,R(12,14,13,14,'^'),pt(2,14,'P'),pt(27,14,'D')),
   traps:[{type:'door',to:[30,14],speed:420,trig:[23,9,25,14]}]},
- {name:"Ground Rules",sub:"Hold SHIFT to see the truth.",fill:J(FLOOR,R(9,15,12,17,'a'),R(17,15,19,17,'b'),R(24,14,25,14,'1'),pt(2,14,'P'),pt(29,14,'D')),
+ {name:"Ground Rules",sub:"Trust nothing. Especially the floor.",fill:J(FLOOR,R(9,15,12,17,'a'),R(17,15,19,17,'b'),R(24,14,25,14,'1'),pt(2,14,'P'),pt(29,14,'D')),
   traps:[{g:'a',type:'fall',delay:4,trig:[9,12,10,14]},{g:'b',type:'fall',delay:2,trig:[17,12,18,14]},{g:'1',type:'spikes',trig:[22,0,22,14]}]},
  {name:"Watch Your Head",sub:"Nothing to see up here.",fill:J(FLOOR,R(14,7,16,9,'c'),R(25,8,26,9,'d'),pt(2,14,'P'),pt(29,14,'D')),
   traps:[{g:'c',type:'fall',land:true,delay:2,trig:[13,10,13,14]},{g:'d',type:'fall',land:true,delay:2,trig:[24,10,24,14]}]},
@@ -352,8 +352,6 @@ var SFX={
   win:function(){ [523,659,784,1047].forEach(function(f,i){ tone(f,0.16,'square',0.14,0,i*0.07); }); },
   click:function(){ tone(660,0.05,'square',0.1); },
   bonk:function(){ tone(200,0.06,'square',0.1,140); },
-  lensOn:function(){ tone(900,0.35,'sine',0.18,160); noise(0.3,0.12,500); },
-  lensOff:function(){ tone(200,0.2,'sine',0.14,700); },
   flip:function(){ tone(300,0.15,'triangle',0.2,900); tone(900,0.15,'triangle',0.15,300,0.12); }
 };
 // Small looping tune: bass + pluck, 16 steps
@@ -374,11 +372,11 @@ var QS=location.search||''; var FORCE_TOUCH=/[?&]touch\b/.test(QS);
 function portraitBlocked(){ return touchMode&&H>W&&Math.min(W,H)<820; }
 
 // ---------- game state ----------
-var mode='play', lvIdx=Math.min(save.unlocked,LEVELS.length)-1, L, S, prevP, deaths=0, frames=0, markers=[], parts=[], shake=0, hitstop=0,
+var mode='play', lvIdx=Math.min(save.unlocked,LEVELS.length)-1, L, S, prevP, deaths=0, frames=0, parts=[], shake=0, hitstop=0,
     respawnT=0, winT=0, introT=0, started=false, anyInput=false, squash={x:1,y:1}, blinkT=120, springAnim={}, flipFlash=0,
     trans=null, touchMode=FORCE_TOUCH||isTouchDevice(), runDeaths=0, runFrames=0, firedAt={},
-    LENS_MAX=150, lensE=150, lensOn=false, lensUsed=false, lensVis=0, lensAcc=0, lastStars=0;
-function loadLevel(i){ lvIdx=i; L=LEVELS[i]; applyWorld(worldOf(i)); lensE=LENS_MAX; lensUsed=false; lensOn=false; lensAcc=0; S=newState(L); prevP={x:S.p.x,y:S.p.y}; deaths=0; frames=0; markers=[]; parts=[];
+    lastStars=0, PAR=20*60;
+function loadLevel(i){ lvIdx=i; L=LEVELS[i]; applyWorld(worldOf(i)); S=newState(L); prevP={x:S.p.x,y:S.p.y}; deaths=0; frames=0; parts=[];
   respawnT=0; winT=0; introT=0; firedAt={}; staticDirty=true; springAnim={}; }
 function respawn(){ staticDirty=true; S=newState(L); prevP={x:S.p.x,y:S.p.y}; firedAt={}; squash={x:1,y:1}; springAnim={}; }
 // Test hook: ?level=N opens that level directly (progress is not changed).
@@ -387,7 +385,7 @@ loadLevel(lvIdx);
 
 // ---------- input ----------
 var keys={l:false,r:false,j:false,t:false}, touch={l:false,r:false,j:false,t:false}, pad={l:false,r:false,j:false,t:false}, pointers={};
-var KEYMAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyZ:'j',ShiftLeft:'t',ShiftRight:'t',KeyE:'t',KeyX:'t'};
+var KEYMAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyZ:'j'};
 window.addEventListener('keydown',function(e){ ensureAudio(); var k=KEYMAP[e.code];
   if(k||e.code==='Space'||e.code.indexOf('Arrow')===0) e.preventDefault();
   if(mode!=='play'){ menuKey(e.code); return; }
@@ -399,10 +397,8 @@ window.addEventListener('keydown',function(e){ ensureAudio(); var k=KEYMAP[e.cod
 window.addEventListener('keyup',function(e){ var k=KEYMAP[e.code]; if(k) keys[k]=false; });
 function toLogical(e){ return {x:(e.clientX-offX)/scale,y:(e.clientY-offY)/scale,sx:e.clientX,sy:e.clientY}; }
 function tR(){ return Math.max(34,Math.min(64,Math.min(W,H)*0.11)); }
-// Eye button sits straight above the jump button, so it never covers the floor or the exit door.
-function lensBtn(){ var r=tR(), jr=r*1.15, y=H-r*1.25-6, jx=W-Math.max(offX/2,jr+8); return {x:jx, y:y-jr*2.3, r:r*0.78}; }
 function touchZones(){ touch.l=touch.r=touch.j=touch.t=false; for(var id in pointers){ var p=pointers[id]; if(p.ui) continue;
-  var r=tR(), lb=lensBtn(); if(Math.hypot(p.sx-lb.x,p.sy-lb.y)<lb.r*1.25) touch.t=true; else if(p.sx>W*0.55) touch.j=true; else if(p.sx<r*2.55) touch.l=true; else if(p.sx<W*0.45) touch.r=true; } }
+  var r=tR(); if(p.sx>W*0.55) touch.j=true; else if(p.sx<r*2.55) touch.l=true; else if(p.sx<W*0.45) touch.r=true; } }
 cv.addEventListener('pointerdown',function(e){ ensureAudio(); var p=toLogical(e); if(e.pointerType==='touch') touchMode=true;
   var hit=hitButton(p.x,p.y); if(hit){ SFX.click(); hit.fn(); pointers[e.pointerId]={x:p.x,y:p.y,ui:true}; e.preventDefault(); return; }
   if(mode==='play'&&e.pointerType!=='mouse'){ pointers[e.pointerId]={x:p.x,y:p.y,sx:p.sx,sy:p.sy}; try{cv.setPointerCapture(e.pointerId);}catch(_){} touchZones(); }
@@ -454,12 +450,9 @@ function tick(){
   pollPad();
   if(trans){ trans.t++; if(trans.t===trans.mid) trans.fn(); if(trans.t>=trans.end) trans=null; }
   if(hitstop>0){ hitstop--; return; }
-  if(S.dead){ if(lensOn){ lensOn=false; if(AC&&filt) filt.frequency.setTargetAtTime(20000,AC.currentTime,0.06); } if(--respawnT<=0) respawn(); return; }
+  if(S.dead){ if(--respawnT<=0) respawn(); return; }
   if(S.won){ winT++; if(winT===55) goNext(); return; }
   introT++;
-  var wantLens=keys.t||touch.t||pad.t, was=lensOn; lensOn=wantLens&&lensE>0;
-  if(lensOn!==was){ if(lensOn) SFX.lensOn(); else SFX.lensOff(); if(AC&&filt) filt.frequency.setTargetAtTime(lensOn?700:20000,AC.currentTime,0.06); }
-  if(lensOn){ lensE--; lensUsed=true; if(!save.lensSeen){ save.lensSeen=true; persist(); } lensAcc+=1/3; if(lensAcc<1) return; lensAcc-=1; }
   prevP={x:S.p.x,y:S.p.y};
   var inp={l:keys.l||touch.l||pad.l, r:keys.r||touch.r||pad.r, j:keys.j||touch.j||pad.j};
   if((inp.l||inp.r||inp.j)&&!started){ started=true; SDK.start(); }
@@ -479,10 +472,9 @@ function onEvent(e){
   else if(e.k==='fire'){ firedAt[e.i]=S.f; staticDirty=true; var t=L.traps[e.i].type; if(t==='door'||t==='spikes'||t==='saw'||t==='slide') SFX.trap(); if(t==='appear') SFX.spring(); }
   else if(e.k==='thud'){ SFX.thud(); shake=Math.max(shake,8); puff(p.x,p.y,0); }
   else if(e.k==='die'){ SFX.die(); deaths++; runDeaths++; save.totalDeaths++; persist(); shake=12; hitstop=5; respawnT=38;
-    markers.push({x:p.x+PW/2,y:p.y+PHT/2}); if(markers.length>40) markers.shift();
     for(var i=0;i<26;i++){ var a=Math.random()*Math.PI*2, v=120+Math.random()*320; parts.push({x:p.x+PW/2,y:p.y+PHT/2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,life:0.7+Math.random()*0.4,max:1,c:i%3?C.player:C.danger,s:3+Math.random()*4,g:900}); } }
-  else if(e.k==='win'){ SFX.win(); winT=0; lensOn=false; if(AC&&filt) filt.frequency.setTargetAtTime(20000,AC.currentTime,0.06);
-    lastStars=1+(deaths<=3?1:0)+(lensUsed?0:1); save.stars[lvIdx]=Math.max(save.stars[lvIdx]|0,lastStars); var b=save.best[lvIdx]; if(b===undefined||deaths<b) save.best[lvIdx]=deaths;
+  else if(e.k==='win'){ SFX.win(); winT=0;
+    lastStars=1+(deaths<=3?1:0)+(frames<=PAR?1:0); save.stars[lvIdx]=Math.max(save.stars[lvIdx]|0,lastStars); var b=save.best[lvIdx]; if(b===undefined||deaths<b) save.best[lvIdx]=deaths;
     save.unlocked=Math.max(save.unlocked,Math.min(LEVELS.length,lvIdx+2)); persist();
     for(var j=0;j<30;j++){ var a2=Math.random()*Math.PI*2, v2=80+Math.random()*260; parts.push({x:S.door.x+15,y:S.door.y+30,vx:Math.cos(a2)*v2,vy:Math.sin(a2)*v2,life:0.9,max:1,c:j%2?C.glow:C.lipHi,s:3+Math.random()*3,g:200}); } }
 }
@@ -561,49 +553,12 @@ function drawPlayer(g,alpha){ if(S.dead) return; var p=S.p, x=prevP.x+(p.x-prevP
   var w=PW*squash.x, h=PHT*squash.y, cx=x+PW/2, by=y+PHT;
   if(S.won){ var k=Math.max(0,1-winT/18); w*=k; h*=k; }
   g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(cx,by+1,w*0.55,3,0,0,7); g.fill();
-  if(lensVis>0.05){ g.save(); g.globalAlpha=lensVis; g.strokeStyle=C.truth; g.lineWidth=2; rr(g,cx-w/2-3,by-h-3,w+6,h+6,8); g.stroke(); g.restore(); }
   g.fillStyle=C.playerSh; rr(g,cx-w/2,by-h,w,h,6); g.fill(); g.fillStyle=C.player; rr(g,cx-w/2,by-h,w,h-3,6); g.fill();
   if(w>4){ var lk=p.face*3, ly=Math.max(-2,Math.min(2,p.vy/300)); if(--blinkT<0) blinkT=150+Math.random()*120; var eh=blinkT<6?1:5;
     var ex=cx+lk, ey=by-h*0.62+ly;
     g.fillStyle='#fff'; g.fillRect(ex-6,ey-eh/2,4,eh); g.fillRect(ex+2,ey-eh/2,4,eh);
     if(eh>1){ g.fillStyle=C.face; g.fillRect(ex-5+(p.face>0?1:0),ey-1,2,3); g.fillRect(ex+3+(p.face>0?1:0),ey-1,2,3); }
     if(S.inv){ g.fillStyle=C.flip; g.fillRect(cx-w/2+3,by-h+2,w-6,2); } } }
-function eyeIcon(g,x,y,s,col,open){ g.save(); g.translate(x,y); g.strokeStyle=col; g.fillStyle=col; g.lineWidth=Math.max(1.5,s*0.12);
-  g.beginPath(); g.moveTo(-s,0); g.quadraticCurveTo(0,-s*0.85*open,s,0); g.quadraticCurveTo(0,s*0.85*open,-s,0); g.stroke();
-  if(open>0.3){ g.beginPath(); g.arc(0,0,s*0.32,0,7); g.fill(); } g.restore(); }
-function ghostSpike(g,x,y,down){ g.save(); g.translate(x+15,y+(down?0:T)); if(down) g.scale(1,-1); g.beginPath();
-  for(var i=0;i<2;i++){ var bx=-15+i*15; g.moveTo(bx,0); g.lineTo(bx+7.5,-17); g.lineTo(bx+15,0); } g.stroke(); g.restore(); }
-function arrow(g,x1,y1,x2,y2){ g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); var a=Math.atan2(y2-y1,x2-x1);
-  g.save(); g.setLineDash([]); g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2-Math.cos(a-0.5)*10,y2-Math.sin(a-0.5)*10); g.moveTo(x2,y2); g.lineTo(x2-Math.cos(a+0.5)*10,y2-Math.sin(a+0.5)*10); g.stroke(); g.restore(); }
-function groupBox(tr,ox,oy){ var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; tr.gs.forEach(function(c){ var G=L.groups[c]; G.solids.forEach(function(q){ x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]); });
-  G.spikes.forEach(function(q){ x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x);y1=Math.max(y1,q.y); }); }); return {x:x0*T+ox,y:y0*T+oy,w:(x1-x0+1)*T,h:(y1-y0+1)*T}; }
-function drawTruth(g,a){
-  if(a<=0.01) return; var red='#ff5d73', cy=C.truth, pink='#ff5dc8', f=S.f;
-  g.save(); g.globalAlpha=a; g.fillStyle='rgba(2,24,34,.5)'; g.fillRect(0,0,VW,VH);
-  g.fillStyle='rgba(111,247,255,.05)'; for(var yy=(f*2)%4; yy<VH; yy+=4) g.fillRect(0,yy,VW,1);
-  g.lineWidth=2.5; g.setLineDash([7,5]); g.lineDashOffset=-f*0.8; g.font='800 11px '+FONT; g.textAlign='center'; g.textBaseline='middle';
-  function tag(txt,x,y,col){ g.save(); g.setLineDash([]); var w=g.measureText(txt).width+10; g.fillStyle='rgba(2,24,34,.85)'; rr(g,x-w/2,y-8,w,16,4); g.fill(); g.fillStyle=col; g.fillText(txt,x,y+0.5); g.restore(); }
-  for(var i=0;i<L.traps.length;i++){ var tr=L.traps[i], st=S.tr[i], act=active(L,S,i);
-    if(tr.trig&&!st.on&&tr.type!=='invert'){ g.fillStyle='rgba(255,93,115,.08)'; g.fillRect(tr.trig.x,tr.trig.y,tr.trig.w,tr.trig.h); }
-    var ty=tr.type;
-    if(ty==='fall'&&!st.done){ var b=groupBox(tr,st.ox,st.oy); g.strokeStyle=red; g.strokeRect(b.x+2,b.y+2,b.w-4,b.h-4);
-      if(!st.on){ var dest=tr.land?tr.landAt:Math.min(VH-b.y-10,160); arrow(g,b.x+b.w/2,b.y+b.h/2,b.x+b.w/2,b.y+b.h/2+Math.max(40,Math.min(dest,140))); tag(tr.land?'CRUSHER':'FALLS',b.x+b.w/2,b.y-10,red); } }
-    else if(ty==='vanish'&&!act){ var b2=groupBox(tr,0,0); g.fillStyle='rgba(2,24,34,.65)'; g.fillRect(b2.x,b2.y,b2.w,b2.h); g.strokeStyle=red; g.strokeRect(b2.x+2,b2.y+2,b2.w-4,b2.h-4); tag('FAKE',b2.x+b2.w/2,b2.y-10,red); }
-    else if(ty==='appear'&&!act){ g.strokeStyle=cy; tr.gs.forEach(function(c){ L.groups[c].solids.forEach(function(q){ g.strokeRect(q[0]*T+3,q[1]*T+3,T-6,T-6); }); }); var b3=groupBox(tr,0,0); tag('HIDDEN',b3.x+b3.w/2,b3.y+b3.h+12,cy); }
-    else if(ty==='spikes'&&!act){ g.strokeStyle=red; tr.gs.forEach(function(c){ L.groups[c].spikes.forEach(function(q){ ghostSpike(g,q.x*T,q.y*T,q.down); }); }); var b4=groupBox(tr,0,0); tag('SPIKES',b4.x+b4.w/2,b4.y-12,red); }
-    else if(ty==='slide'&&!st.done){ var b5=groupBox(tr,st.ox,st.oy); g.strokeStyle=red; g.strokeRect(b5.x+2,b5.y+2,b5.w-4,b5.h-4); var dx=tr.dx*T-st.ox, dy=tr.dy*T-st.oy;
-      g.strokeRect(b5.x+dx+2,b5.y+dy+2,b5.w-4,b5.h-4); arrow(g,b5.x+b5.w/2,b5.y+b5.h,b5.x+b5.w/2+dx,b5.y+b5.h+dy-6); tag('CLOSING IN',b5.x+b5.w/2,b5.y+b5.h+16,red); }
-    else if(ty==='loop'){ var b6=groupBox(tr,0,0); g.strokeStyle=cy; arrow(g,b6.x+b6.w/2,b6.y+b6.h+6,b6.x+b6.w/2+tr.dx*T,b6.y+b6.h+6+tr.dy*T); }
-    else if(ty==='door'&&!st.done){ g.strokeStyle=cy; rr(g,tr.tx+3,tr.ty+2,24,58,4); g.stroke(); arrow(g,S.door.x+15,S.door.y+30,tr.tx+15,tr.ty+30); tag('REAL EXIT',tr.tx+15,tr.ty-12,cy); }
-    else if(ty==='saw'||ty==='patrol'){ if(ty==='saw'&&st.done) continue; g.strokeStyle=red; g.beginPath(); g.moveTo(tr.fx,tr.fy); g.lineTo(tr.txx,tr.tyy); g.stroke();
-      if(!act){ g.beginPath(); g.arc(Math.max(20,Math.min(VW-20,tr.fx)),Math.max(20,Math.min(VH-20,tr.fy)),19,0,7); g.stroke(); tag('SAW',Math.max(30,Math.min(VW-30,tr.fx)),Math.max(14,tr.fy-30),red); } }
-    else if(ty==='invert'&&!st.on){ g.fillStyle='rgba(255,93,200,.2)'; g.fillRect(tr.trig.x,tr.trig.y,tr.trig.w,tr.trig.h); g.strokeStyle=pink; g.strokeRect(tr.trig.x+1,tr.trig.y+1,tr.trig.w-2,tr.trig.h-2); tag('⇄ FLIP',tr.trig.x+tr.trig.w/2,tr.trig.y+tr.trig.h-60,pink); }
-    else if(ty==='fakedoor'){ g.save(); g.setLineDash([]); g.strokeStyle=red; g.lineWidth=4; g.beginPath(); g.moveTo(tr.fx+3,tr.fy+5); g.lineTo(tr.fx+27,tr.fy+57); g.moveTo(tr.fx+27,tr.fy+5); g.lineTo(tr.fx+3,tr.fy+57); g.stroke(); g.restore(); tag('FAKE',tr.fx+15,tr.fy-24,red); }
-  }
-  var hasFake=L.traps.some(function(t){return t.type==='fakedoor';}), doorPending=L.traps.some(function(t,i){return t.type==='door'&&!S.tr[i].done;});
-  if(hasFake&&!doorPending){ g.strokeStyle=cy; g.setLineDash([]); rr(g,S.door.x+1,S.door.y,28,60,4); g.stroke(); tag('REAL EXIT',S.door.x+15,S.door.y-24,cy); }
-  g.restore(); }
-function drawMarkers(g){ markers.forEach(function(m){ g.strokeStyle='rgba(255,93,115,.5)'; g.lineWidth=3; g.beginPath(); g.moveTo(m.x-5,m.y-5); g.lineTo(m.x+5,m.y+5); g.moveTo(m.x+5,m.y-5); g.lineTo(m.x-5,m.y+5); g.stroke(); }); }
 function updateParts(dt){ for(var i=parts.length-1;i>=0;i--){ var q=parts[i]; q.life-=dt; if(q.life<=0){ parts.splice(i,1); continue; } q.vy+=q.g*dt; q.x+=q.vx*dt; q.y+=q.vy*dt; } }
 function drawParts(g){ parts.forEach(function(q){ g.globalAlpha=Math.max(0,Math.min(1,q.life/q.max*1.4)); g.fillStyle=q.c; g.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s); }); g.globalAlpha=1; }
 
@@ -623,9 +578,7 @@ function drawHUD(){
   var hb=ctx.createLinearGradient(0,0,0,70); hb.addColorStop(0,'rgba(10,8,22,.7)'); hb.addColorStop(1,'rgba(10,8,22,0)'); ctx.fillStyle=hb; ctx.fillRect(0,0,VW,70);
   text((lvIdx+1)+'',20,26,22,C.player); text(L.def.name,(lvIdx>=9?52:46),26,18,C.ui,'left',700);
   text(WORLDS[worldOf(lvIdx)].toUpperCase()+' · WORLD '+(worldOf(lvIdx)+1),20,50,11,C.uiDim,'left',800);
-  var mx=VW/2-70, mw=140, k2=lensE/LENS_MAX; eyeIcon(ctx,mx-18,24,11,lensOn?C.truth:(lensE>0?C.ui:C.uiDim),lensOn?1:0.75);
-  ctx.fillStyle='rgba(42,35,80,.85)'; rr(ctx,mx,19,mw,10,5); ctx.fill(); if(k2>0){ ctx.fillStyle=lensOn?C.truth:(k2<0.25?C.danger:'#59c9d6'); rr(ctx,mx,19,Math.max(10,mw*k2),10,5); ctx.fill(); }
-  text('TRUTH LENS',mx+mw/2,42,10,lensUsed?C.uiDim:C.truth,'center',800);
+  star(ctx,VW/2-62,27,8,frames<=PAR?C.player:'#3a3266'); text('Under 0:20',VW/2-48,28,14,frames<=PAR?C.ui:C.uiDim,'left',800);
   var dx=VW-120; ctx.fillStyle=C.danger; ctx.beginPath(); ctx.arc(dx-160,26,8,Math.PI,0); ctx.lineTo(dx-154,34); ctx.lineTo(dx-166,34); ctx.fill();
   ctx.fillStyle=C.bgTop; ctx.fillRect(dx-164,24,3,3); ctx.fillRect(dx-158,24,3,3);
   text(String(deaths),dx-145,27,18,C.ui,'left',800); text(fmtTime(frames),dx-95,27,16,C.uiDim,'left',700);
@@ -638,15 +591,8 @@ function drawHUD(){
     ctx.strokeStyle='rgba(255,93,200,'+a.toFixed(2)+')'; ctx.lineWidth=10; ctx.strokeRect(5,5,VW-10,VH-10);
     if(S.inv) text('⇄ CONTROLS FLIPPED',VW/2,62,16,C.flip,'center',800); }
   if(introT<150&&!S.won){ var al=introT<120?1:(150-introT)/30; ctx.globalAlpha=al;
-    if(lvIdx===0&&!save.lensSeen){ text('THE FLOOR IS LYING',VW/2,140,48,C.player,'center',900); text('Nothing here is what it seems.',VW/2,186,20,C.ui,'center',700); }
-    else { text(L.def.name,VW/2,150,44,C.ui,'center',900); text(touchMode?L.def.sub.replace('Hold SHIFT','Hold the eye button'):L.def.sub,VW/2,192,20,C.uiDim,'center',600); } ctx.globalAlpha=1; }
-  // The Truth Lens is the game's twist: teach it in level 1, as soon as the player has moved.
-  if(lvIdx<=1&&!save.lensSeen&&introT>60&&!S.won&&(lvIdx===1||anyInput)){ var pa=0.8+0.2*Math.sin(S.f*0.12); ctx.globalAlpha=pa;
-    ctx.fillStyle=C.panel; rr(ctx,VW/2-165,236,330,58,14); ctx.fill(); ctx.strokeStyle=C.truth; ctx.lineWidth=2; rr(ctx,VW/2-164,237,328,56,13); ctx.stroke();
-    if(touchMode){ eyeIcon(ctx,VW/2-138,265,14,C.truth,1); text('Hold the eye button to see the truth',VW/2+16,265,15,C.ui,'center',800); }
-    else { ctx.fillStyle='#2a2350'; rr(ctx,VW/2-150,248,84,34,7); ctx.fill(); ctx.strokeStyle=C.truth; rr(ctx,VW/2-149,249,82,32,6); ctx.stroke(); text('SHIFT',VW/2-108,266,15,C.truth,'center',900);
-      text('hold to see the truth',VW/2-52,265,18,C.ui,'left',800); } ctx.globalAlpha=1; }
-  else if(deaths>=3&&!lensUsed&&lensE>0&&lvIdx>=1&&!S.won&&!S.dead){ text(touchMode?'Stuck? Hold the eye button to see the truth.':'Stuck? Hold SHIFT to see the truth.',VW/2,78,15,C.truth,'center',800); }
+    if(lvIdx===0&&save.best[0]===undefined){ text('THE FLOOR IS LYING',VW/2,140,48,C.player,'center',900); text('Nothing here is what it seems.',VW/2,186,20,C.ui,'center',700); }
+    else { text(L.def.name,VW/2,150,44,C.ui,'center',900); text(L.def.sub,VW/2,192,20,C.uiDim,'center',600); } ctx.globalAlpha=1; }
   if(lvIdx===0&&!anyInput){ var t=S.f; ctx.globalAlpha=0.75+0.25*Math.sin(t*0.1);
     if(touchMode) text('Use ◀ ▶ to move · tap ▲ to jump',VW/2,270,18,C.ui,'center',700);
     else { keycap(VW/2-130,252,'←'); keycap(VW/2-92,252,'→'); text('move',VW/2-40,270,18,C.ui,'left',700); keycap(VW/2+40,252,'↑'); text('or Space to jump',VW/2+80,270,18,C.ui,'left',700); }
@@ -654,7 +600,7 @@ function drawHUD(){
   if(S.won&&winT>8){ var a2=Math.min(1,(winT-8)/10); ctx.globalAlpha=a2;     ctx.fillStyle=C.panel; rr(ctx,VW/2-200,180,400,150,16); ctx.fill();
     text('Level clear',VW/2,212,30,C.player,'center',900);
     text(deaths===0?'Flawless. Suspicious.':deaths+(deaths===1?' death':' deaths')+' · '+fmtTime(frames),VW/2,244,17,C.ui,'center',700);
-    var labels=['Cleared','3 deaths or fewer','No Truth Lens'], got=[true,deaths<=3,!lensUsed];
+    var labels=['Cleared','3 deaths or fewer','Under 0:20'], got=[true,deaths<=3,frames<=PAR];
     for(var si=0;si<3;si++){ var sx2=VW/2-130+si*130, pop=Math.min(1,Math.max(0,(winT-14-si*6)/6)); ctx.save(); ctx.translate(sx2,282); ctx.scale(0.6+0.4*pop,0.6+0.4*pop); star(ctx,0,0,14,got[si]?C.player:'#3a3266'); ctx.restore();
       text(labels[si],sx2,308,11,got[si]?C.ui:C.uiDim,'center',700); } ctx.globalAlpha=1; }
   if(S.dead&&respawnT<30){ var Q={fakedoor:['That door lied.','Wrong door.'],squish:['Flattened.','Pancake.'],saw:['Sliced.','Saw that coming?'],spike:['Pointy.','Ouch.'],fall:['Long way down.','The floor lied.']}[S.cause]||['Again!'];
@@ -670,7 +616,7 @@ function drawTouch(){ if(!touchMode) return; ctx.setTransform(DPR,0,0,DPR,0,0);
     else { var d=dir==='l'?-1:1; ctx.moveTo(cx+d*sz*0.8,cy); ctx.lineTo(cx-d*sz*0.6,cy-sz); ctx.lineTo(cx-d*sz*0.6,cy+sz); } ctx.fill(); }
   var lx=r*1.15+6, rx=lx+r*2.2; circ(lx,y,r,touch.l,C.lip); tri(lx,y,r*0.38,'l',C.ui); circ(rx,y,r,touch.r,C.lip); tri(rx,y,r*0.38,'r',C.ui);
   var jr=r*1.15, jx=W-Math.max(offX/2,jr+8); circ(jx,y,jr,touch.j,C.player); tri(jx,y,r*0.4,'u',touch.j?C.face:C.ui);
-  var lb=lensBtn(); ctx.globalAlpha=lensE>0?0.6:0.25; circ(lb.x,lb.y,lb.r,touch.t&&lensE>0,C.truth); eyeIcon(ctx,lb.x,lb.y,lb.r*0.55,touch.t?C.face:C.truth,1); ctx.globalAlpha=1; }
+  ctx.globalAlpha=1; }
 // Full-screen "rotate your phone" card, drawn in screen pixels. The game is frozen behind it.
 function drawRotate(){ var g=ctx, cx=W/2, cy=H/2, s=Math.min(W,H)/390, t=performance.now()/1000;
   var grd=g.createLinearGradient(0,0,0,H); grd.addColorStop(0,C.bgTop); grd.addColorStop(1,C.bgBot); g.fillStyle=grd; g.fillRect(0,0,W,H);
@@ -688,7 +634,7 @@ function drawPause(){ ctx.fillStyle='rgba(12,10,26,.72)'; ctx.fillRect(0,0,VW,VH
   ctx.fillStyle=C.panel; rr(ctx,VW/2-170,90,340,sh?400:344,18); ctx.fill(); text('Paused',VW/2,132,34,C.ui,'center',900);
   text('Level '+(lvIdx+1)+' · '+deaths+' deaths',VW/2,166,16,C.uiDim,'center',700);
   var y=192; button('resume',VW/2-130,y,260,46,'Resume',resume,{primary:true});
-  button('restart',VW/2-130,y+56,260,46,'Restart level',function(){ resume(); respawn(); deaths=0; frames=0; markers=[]; });
+  button('restart',VW/2-130,y+56,260,46,'Restart level',function(){ resume(); respawn(); deaths=0; frames=0; });
   button('levels',VW/2-130,y+112,260,46,'Levels',function(){ mode='levels'; focusIdx=0; });
   button('sfx',VW/2-130,y+168,125,46,'Sound: '+(save.sfx?'On':'Off'),toggleSfx,{size:'700 15px'});
   button('music',VW/2+5,y+168,125,46,'Music: '+(save.music?'On':'Off'),toggleMusic,{size:'700 15px'});
@@ -709,7 +655,7 @@ function drawEnd(){ ctx.fillStyle='rgba(12,10,26,.8)'; ctx.fillRect(0,0,VW,VH);
   text('You beat every lie.',VW/2,150,46,C.player,'center',900);
   text(runDeaths+' deaths along the way · '+fmtTime(runFrames),VW/2,200,20,C.ui,'center',700);
   star(ctx,VW/2-46,236,13,C.player); text(starTotal()+' / '+(LEVELS.length*3)+' stars',VW/2-26,237,20,C.ui,'left',800);
-  text('Earn all three stars: clear it, die 3 times or fewer, and never use the Truth Lens.',VW/2,270,15,C.uiDim,'center',600);
+  text('Earn all three stars: clear it, die 3 times or fewer, and finish in under 20 seconds.',VW/2,270,15,C.uiDim,'center',600);
   button('again',VW/2-130,300,260,50,'Play again',function(){ runDeaths=0; runFrames=0; startTrans(function(){ loadLevel(0); mode='play'; SDK.start(); }); mode='play'; },{primary:true});
   button('lvs',VW/2-130,362,260,46,'Levels',function(){ mode='levels'; focusIdx=0; });
   if(canShare()) button('share2',VW/2-130,418,260,46,'Challenge a friend',function(){ shareRun('I beat all '+LEVELS.length+' levels of The Floor Is Lying with '+runDeaths+' deaths and '+starTotal()+' stars. Your turn.'); }); }
@@ -722,9 +668,8 @@ function render(alpha){
   var sx=0,sy=0; if(shake>0){ sx=(Math.random()-0.5)*shake; sy=(Math.random()-0.5)*shake; }
   ctx.save(); ctx.beginPath(); ctx.rect(offX,offY,VW*scale,VH*scale); ctx.clip();
   ctx.drawImage(staticCanvas,offX+sx*scale,offY+sy*scale,VW*scale,VH*scale);
-  if(lensVis>0.02){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.12*lensVis; ctx.drawImage(staticCanvas,offX+(sx+3)*scale,offY+sy*scale,VW*scale,VH*scale); ctx.drawImage(staticCanvas,offX+(sx-3)*scale,offY+sy*scale,VW*scale,VH*scale); ctx.restore(); }
   ctx.setTransform(DPR*scale,0,0,DPR*scale,DPR*(offX+sx*scale),DPR*(offY+sy*scale));
-  drawSaws(ctx); drawGroups(ctx); drawSprings(ctx); drawDoor(ctx); drawMarkers(ctx); drawTruth(ctx,lensVis); drawPlayer(ctx,alpha); drawParts(ctx);
+  drawSaws(ctx); drawGroups(ctx); drawSprings(ctx); drawDoor(ctx); drawPlayer(ctx,alpha); drawParts(ctx);
   ctx.setTransform(DPR*scale,0,0,DPR*scale,DPR*offX,DPR*offY);
   buttons=[];
   if(mode==='play'){ drawHUD(); } else { drawHUD(); buttons=[]; if(mode==='pause') drawPause(); else if(mode==='levels') drawLevels(); else drawEnd(); }
@@ -744,7 +689,6 @@ function frame(now){
   if(mode==='play'&&!document.hidden&&!blocked){ acc+=dt; var n=0; while(acc>=DT&&n<6){ tick(); acc-=DT; n++; } if(n>=6) acc=0; }
   else { acc=0; if(trans){ trans.t++; if(trans.t===trans.mid) trans.fn(); if(trans.t>=trans.end) trans=null; } }
   if(shake>0) shake=Math.max(0,shake-dt*40);
-  lensVis+=((lensOn&&mode==='play'?1:0)-lensVis)*Math.min(1,dt*14);
   updateParts(dt); render(mode==='play'?Math.min(1,acc/DT):1);
   requestAnimationFrame(frame);
 }
