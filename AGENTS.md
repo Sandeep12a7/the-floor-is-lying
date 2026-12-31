@@ -1,0 +1,62 @@
+# AGENTS.md
+
+The Floor Is Lying is a browser troll platformer. You walk to the exit while fake floors, runaway doors, flipped controls, saws, and other traps try to kill you. There are 25 campaign levels in 5 worlds (Dusk, Tide, Ember, Midnight, Eclipse), a 32x18 level maker, and a shareable result screen. Play the live build at https://the-floor-is-lying.vercel.app
+
+## Stack and folder map
+
+Plain HTML, CSS, and JavaScript on a canvas. No bundler, no `package.json`, no dependencies. Physics runs on a fixed 1/60 s step.
+
+- `index.html` — the whole game (engine, renderer, input, audio, UI). Campaign levels are `LEVEL_DEFS` near the top of the first `<script>`. `compile()` turns each def into a playable level. Tiles: `P` start, `D` exit, `#` solid, `^` spikes.
+- `scripts/validate-levels.js` — parses `index.html`, compiles all 25 levels, and checks each has a start and an exit.
+- `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `og.png` — install / share assets.
+- `README.md` — player-facing docs. `docs/screenshots/` — README images.
+
+Leave `index.html` `<head>` meta / Open Graph tags unchanged unless asked.
+
+## Run, build, test
+
+There is no build step. From the repo root:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://127.0.0.1:8000
+
+Validate level data (must exit 0):
+
+```bash
+node scripts/validate-levels.js
+```
+
+Expected output starts with `OK: 25 levels parsed, each with a start and exit` and lists levels 1–25.
+
+## Jump to any level
+
+- `?level=N` opens campaign level N (`1`–`25`). Saved progress is not changed. Values outside that range clamp.
+- `?edit` opens the level maker.
+- `?result=N` opens the result screen with N deaths. Add `&giveup` for the give-up headline.
+
+To playtest all 25 levels: run the validator, then open `?level=1` through `?level=25`. On each page the HUD must show that level number and name, the canvas must draw, and the console must stay clean.
+
+## Verify before saying done
+
+Run this checklist and paste the output. Do not claim done without it.
+
+1. Local load: with the server running, open http://127.0.0.1:8000. The canvas game must appear (title / level 1 HUD), not a blank page.
+2. Level 1 playable: move with arrows or A/D and jump with Space / Up / W. The player must move and the timer must start.
+3. Console: no errors on load or while playing level 1.
+4. Level count: `node scripts/validate-levels.js` still reports 25 levels.
+
+If gameplay changed, also open `?level=N` for every level you touched.
+
+## Deploy
+
+Vercel is connected to this GitHub repo. A push to `main` deploys production at https://the-floor-is-lying.vercel.app. Never merge to `main` (the default branch) without the owner's OK. After a deploy, open the live site and confirm the game still loads.
+
+## Rules
+
+- Keep diffs small.
+- Never edit checks, this file's checklist, or `scripts/validate-levels.js` just to make them pass.
+- No secrets in the repo.
+- Do not change level design unless asked.
