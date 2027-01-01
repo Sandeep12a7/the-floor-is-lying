@@ -4,10 +4,12 @@ The Floor Is Lying is a browser troll platformer. You walk to the exit while fak
 
 ## Stack and folder map
 
-Plain HTML, CSS, and JavaScript on a canvas. No bundler, no `package.json`, no dependencies. Physics runs on a fixed 1/60 s step.
+Plain HTML, CSS, and JavaScript on a canvas. No bundler, no `package.json`, no dependencies. Do not add a root `package.json` or a `public/` folder: either could change what Vercel deploys. Physics runs on a fixed 1/60 s step.
 
-- `index.html` — the whole game (engine, renderer, input, audio, UI). Campaign levels are `LEVEL_DEFS` near the top of the first `<script>`. `compile()` turns each def into a playable level. Tiles: `P` start, `D` exit, `#` solid, `^` spikes.
+- `index.html` — the whole game, **built from `src/`**. Don't edit it by hand: change `src/`, then run `node tools/build.js` and commit both.
+- `src/` — source pieces, joined in the order listed in `tools/build.js`. `engine/` and `levels/` must stay free of browser code. Campaign levels are `LEVEL_DEFS` in `src/levels/campaign.js`. `compile()` turns each def into a playable level. Tiles: `P` start, `D` exit, `#` solid, `^` spikes.
 - `scripts/validate-levels.js` — parses `index.html`, compiles all 25 levels, and checks each has a start and an exit.
+- `tools/` — build script and extra checks (see below).
 - `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `og.png` — install / share assets.
 - `README.md` — player-facing docs. `docs/screenshots/` — README images.
 
@@ -15,7 +17,13 @@ Leave `index.html` `<head>` meta / Open Graph tags unchanged unless asked.
 
 ## Run, build, test
 
-There is no build step. From the repo root:
+After changing `src/`, join it into `index.html` (Node only, nothing to install):
+
+```bash
+node tools/build.js
+```
+
+Vercel runs no build; it serves the committed `index.html`. To play locally, from the repo root:
 
 ```bash
 python3 -m http.server 8000
@@ -30,6 +38,20 @@ node scripts/validate-levels.js
 ```
 
 Expected output starts with `OK: 25 levels parsed, each with a start and exit` and lists levels 1–25.
+
+Extra checks:
+
+```bash
+node tools/build.js --check        # index.html matches src/
+node tools/check-levels.js         # fairness and layout rules for levels marked rebuilt:true
+node tools/replay.js               # all 25 levels can be beaten, old shared links move the same
+node --test tools/checks.test.js   # the checks above fail when they should
+node tools/playtest.js             # clears levels 1-3 with real keys and touches
+node tools/shots.js                # opens all 25 levels, takes screenshots to look at
+node tools/perf.js --load          # load time and size; --fps for frame rate; --soak 10 for memory
+```
+
+The last three need Playwright installed somewhere outside this repo. After changing a level, record a new winning run with `node tools/record.js <level>`. Never regenerate `tools/fixtures/links.json`: it pins how already shared links play.
 
 ## Jump to any level
 

@@ -1,0 +1,32 @@
+// ---------- platform SDK adapter (no-op unless the platform injects its SDK) ----------
+// Poki: init + gameLoadingFinished, gameplayStart/Stop, commercialBreak between levels.
+// CrazyGames v3: init, loadingStop, gameplayStart/Stop, midgame ad between levels, site mute setting.
+// Every call is guarded: if no SDK loads (or it fails), the game plays normally and ad breaks are skipped.
+var forcedMute=false;
+var SDK={playing:false,ready:false,kind:'',
+  init:function(){ var self=this; try{
+    if(window.PokiSDK){ self.kind='poki'; window.PokiSDK.init().then(function(){ self.ready=true; try{ window.PokiSDK.gameLoadingFinished(); }catch(e){} if(self.playing){ self.playing=false; self.start(); } })['catch'](function(){ self.ready=true; }); }
+    else if(window.CrazyGames&&window.CrazyGames.SDK){ var CG=window.CrazyGames.SDK; self.kind='cg';
+      CG.init().then(function(){ if(CG.environment==='disabled'){ self.kind=''; return; } self.ready=true;
+        try{ CG.game.loadingStop(); }catch(e){}
+        try{ forcedMute=!!(CG.game.settings&&CG.game.settings.muteAudio); applyAudio();
+          CG.game.addSettingsChangeListener(function(s){ forcedMute=!!(s&&s.muteAudio); applyAudio(); }); }catch(e){}
+        if(self.playing){ self.playing=false; self.start(); } })['catch'](function(){ self.kind=''; }); } }catch(e){ self.kind=''; } },
+  start:function(){ if(this.playing) return; this.playing=true; if(!this.ready) return; try{ if(this.kind==='poki') window.PokiSDK.gameplayStart();
+    else if(this.kind==='cg') window.CrazyGames.SDK.game.gameplayStart(); }catch(e){} },
+  stop:function(){ if(!this.playing) return; this.playing=false; if(!this.ready) return; try{ if(this.kind==='poki') window.PokiSDK.gameplayStop();
+    else if(this.kind==='cg') window.CrazyGames.SDK.game.gameplayStop(); }catch(e){} },
+  // Ad break at a natural pause (between levels). done() always runs exactly once, ad or no ad.
+  adBreak:function(done){ var self=this, finished=false; function fin(){ if(finished) return; finished=true; self.inAd=false; adMuted(false); done(); }
+    if(!this.ready){ fin(); return; } this.inAd=true; this.stop();
+    try{ if(this.kind==='poki'){ window.PokiSDK.commercialBreak(function(){ adMuted(true); }).then(fin,fin); setTimeout(fin,45000); return; }
+      if(this.kind==='cg'){ window.CrazyGames.SDK.ad.requestAd('midgame',{adStarted:function(){ adMuted(true); },adFinished:fin,adError:fin}); setTimeout(fin,45000); return; } }catch(e){}
+    fin(); }};
+var adMute=false;
+function adMuted(on){ adMute=on; applyAudio(); }
+// Test hook: ?mocksdk fakes a portal SDK so both start paths can be checked. Never active otherwise.
+if(/[?&]mocksdk\b/.test(location.search||'')&&!window.PokiSDK){ var mockLog=function(m){ try{ document.title='SDK: '+m; }catch(e){} };
+  window.PokiSDK={init:function(){ mockLog('init'); return Promise.resolve(); },gameLoadingFinished:function(){ mockLog('loaded'); },gameplayStart:function(){ mockLog('gameplayStart'); },
+    gameplayStop:function(){ mockLog('gameplayStop'); },commercialBreak:function(cb){ mockLog('ad'); if(cb) cb(); return new Promise(function(r){ setTimeout(r,400); }); }}; }
+SDK.init();
+
