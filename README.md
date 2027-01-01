@@ -1,6 +1,6 @@
 # The Floor Is Lying
 
-A troll platformer for the browser. You just walk to the door, except the floor drops, the door runs away, the controls flip and saws show up where nothing was a second ago.
+A troll platformer for the browser, staged in a paper theatre. You just walk to the door, except the floor drops, the door grows legs, and the floor itself has a face and keeps telling you it's all perfectly safe.
 
 Play it: https://the-floor-is-lying.vercel.app
 
@@ -8,15 +8,20 @@ Play it: https://the-floor-is-lying.vercel.app
 
 ## What's in it
 
-- 25 levels in 5 worlds: Dusk, Tide, Ember, Midnight and Eclipse. Each world adds more lies on top of the last.
-- Traps include fake floors, floors and ceilings that fall, spikes that pop up, runaway doors, fake doors, saws, crushers and spots that flip your left and right.
-- Up to 3 stars per level: one for clearing it, one for 3 deaths or fewer, one for finishing in under 20 seconds.
+- 25 levels in 5 worlds: Dusk, Tide, Ember, Midnight and Eclipse. Each world has its own set, its own song and its own kind of lie.
+- Trapdoors, runaway exits, biting doors, rising water, real and painted lava, conveyor belts, pistons that slam in time with the music, and a few locals who would rather you left. Longer levels scroll and have checkpoints.
+- Every trap warns you first. Watch the floor's eyes: when it looks away and whistles, something is about to happen.
+- Up to 3 stars per level: one for clearing it, one for 3 deaths or fewer, one for beating that level's target time.
 - Level maker. Build a trap level on a 32x18 grid, beat it yourself, then share it as a link. Whoever opens the link lands straight in your level.
 - Result screen at the end of a run with your death count, a Post on X button and a Save image button.
 - Works on phones with on-screen controls. Hold the phone sideways; upright it asks you to rotate.
 - Keyboard, touch and gamepad.
-- Sound effects and music are generated in the browser, no audio files.
+- Five original songs and all sound effects are made in the browser, no audio files. All art is drawn in code.
+- Stuck? After 12 deaths in one spot, the pause menu lets you bribe the floor and move on.
+- Screen shake can be switched off in the pause menu, and it follows your system's reduced motion setting.
 - Progress is saved in the browser.
+
+![A cardboard wave, and a real one](docs/screenshots/set-piece.webp)
 
 ![The result screen after a run](docs/screenshots/result-screen.webp)
 
@@ -26,7 +31,7 @@ Play it: https://the-floor-is-lying.vercel.app
 | --- | --- |
 | Move | Left/Right arrows or A/D |
 | Jump | Up arrow, W, Space or Z |
-| Restart level | R |
+| Back to the last checkpoint | R |
 | Pause | P or Esc |
 | Mute sound effects | M |
 
@@ -36,7 +41,7 @@ On phones, use the buttons on screen.
 
 ## Level maker
 
-Open it from the pause menu or the result screen, or go straight to `?edit`. Click or drag to place tiles. With a keyboard, arrows move the cursor, Space places, Q/E or 1-0 switch tools, T tests and Esc leaves. Shared levels live in the link itself (`#L=...`), so there's no server or database behind them.
+Open it from the title screen, the pause menu or the result screen, or go straight to `?edit`. Click or drag to place tiles. With a keyboard, arrows move the cursor, Space places, Q/E or 1-0 switch tools, T tests and Esc leaves. Shared levels live in the link itself (`#L=...`), so there's no server or database behind them.
 
 ## Run it locally
 

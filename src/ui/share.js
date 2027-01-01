@@ -1,6 +1,6 @@
 // ---------- share, toast, fullscreen ----------
 var toast={msg:'',t:0};
-function showToast(m){ toast.msg=m; toast.t=150; }
+function showToast(m){ toast.msg=m; toast.t=3; }
 function canShare(){ return !SDK.kind; } // portals handle their own sharing
 function shareRun(txt){ var url=location.origin+location.pathname;
   try{ if(navigator.share){ navigator.share({title:'The Floor Is Lying',text:txt,url:url})['catch'](function(){}); return; } }catch(e){}
@@ -33,22 +33,20 @@ function wrapFit(g,str,maxW,size,weight,maxLines){
   }
   return {lines:lines||[String(str)],size:10};
 }
-function paintResultFace(g,snap,tall){
-  var won=!!snap.won, n=snap.deaths|0, cw=560, ch=tall?452:292, cx=VW/2-cw/2, cy=tall?24:124;
-  var grd=g.createLinearGradient(0,0,0,VH); grd.addColorStop(0,C.bgTop); grd.addColorStop(1,C.bgBot); g.fillStyle=grd; g.fillRect(0,0,VW,VH);
-  g.fillStyle='rgba(12,10,26,.55)'; g.fillRect(0,0,VW,VH);
-  g.fillStyle=C.panel; rr(g,cx,cy,cw,ch,20); g.fill();
-  g.strokeStyle=C.lip; g.lineWidth=2; rr(g,cx+1,cy+1,cw-2,ch-2,19); g.stroke();
-  g.font='800 13px '+FONT; g.fillStyle=C.uiDim; g.textAlign='center'; g.textBaseline='middle'; g.fillText('THE FLOOR IS LYING',VW/2,cy+28);
-  g.font='900 32px '+FONT; g.fillStyle=C.player; g.fillText(won?'You beat every lie.':'The floor wins this round.',VW/2,cy+68);
-  var ds=String(n), dsz=72; g.font='900 '+dsz+'px '+FONT;
-  while(dsz>28&&g.measureText(ds).width>cw-80){ dsz-=4; g.font='900 '+dsz+'px '+FONT; }
-  g.fillStyle=C.ui; g.fillText(ds,VW/2,cy+138);
-  g.font='800 14px '+FONT; g.fillStyle=C.uiDim; g.fillText(deathWord(n).toUpperCase(),VW/2,cy+178);
-  var fit=wrapFit(g,deathLine(n),cw-56,17,700,3), ly=cy+214;
-  g.font='700 '+fit.size+'px '+FONT; g.fillStyle=C.ui;
-  for(var i=0;i<fit.lines.length;i++) g.fillText(fit.lines[i],VW/2,ly+i*(fit.size+6));
-}
+// The result poster: the stage, the hero, the Floor and the numbers. tall: leaves room for buttons.
+function paintResultFace(g,snap,tall){ var won=!!snap.won, n=snap.deaths|0, cw=560, ch=tall?456:330, cx=VW/2-cw/2, cy=tall?28:86, i, lg;
+  lg=g.createLinearGradient(0,0,0,VH); PALS[0].sky.forEach(function(c,k){ lg.addColorStop(k/3,c); }); g.fillStyle=lg; g.fillRect(0,0,VW,VH);
+  for(i=0;i<24;i+=2){ g.fillStyle='rgba(255,246,230,.07)'; var a=i/24*Math.PI*2; g.beginPath(); g.moveTo(VW/2,250); g.lineTo(VW/2+Math.cos(a)*900,250+Math.sin(a)*900); g.lineTo(VW/2+Math.cos(a+0.26)*900,250+Math.sin(a+0.26)*900); g.fill(); }
+  g.fillStyle=PALS[0].tile; g.fillRect(0,466,VW,80); g.fillStyle=PALS[0].lip; g.fillRect(0,464,VW,9); g.fillStyle=PALS[0].lipHi; g.fillRect(0,463,VW,3);
+  [[0,1],[VW,-1]].forEach(function(q){ g.save(); g.translate(q[0],0); g.scale(q[1],1); for(var k=0;k<5;k++){ var f=28, h=g.createLinearGradient(k*f,0,(k+1)*f,0); h.addColorStop(0,'#4a0c26'); h.addColorStop(0.5,'#a8294c'); h.addColorStop(1,'#4a0c26'); g.fillStyle=h; g.beginPath(); g.moveTo(k*f,0); g.lineTo((k+1)*f,0); g.quadraticCurveTo((k+1)*f-20,300,(k+1)*f*0.8,VH); g.lineTo(k*f*0.8,VH); g.quadraticCurveTo(k*f-20,300,k*f,0); g.fill(); } g.restore(); });
+  g.fillStyle='rgba(20,5,25,.4)'; rr(g,cx+6,cy+9,cw,ch,10); g.fill(); g.fillStyle=C.panel; rr(g,cx,cy,cw,ch,10); g.fill(); g.strokeStyle='rgba(142,31,63,.35)'; g.lineWidth=2; rr(g,cx+8,cy+8,cw-16,ch-16,5); g.stroke();
+  g.textAlign='center'; g.textBaseline='middle'; word(g,'The floor is lying',VW/2,cy+24,20,C.velvet,'center');
+  var head=won?'You beat every lie':'The floor wins', hh=Math.min(36,36*500/wordWidth(head,36)); word(g,head,VW/2,cy+66,hh,C.danger,'center');
+  var ds=String(n), dh=Math.min(72,72*300/Math.max(300,wordWidth(ds,72))); word(g,ds,VW/2,cy+124,dh,C.player,'center');
+  g.font='900 17px '+FONT; g.fillStyle=C.inkDim; g.textAlign='center'; g.textBaseline='middle'; g.fillText(deathWord(n).toUpperCase(),VW/2,cy+222);
+  var fit=wrapFit(g,deathLine(n),cw-70,19,800,3); g.font='800 '+fit.size+'px '+FONT; g.fillStyle=C.ink; for(i=0;i<fit.lines.length;i++) g.fillText(fit.lines[i],VW/2,cy+254+i*(fit.size+6));
+  g.save(); g.translate(172,464); g.scale(2.5,2.5); drawBody(g,0,0,1,1,1,0,1,{happy:won,fear:!won}); g.restore();
+  g.save(); g.translate(VW-172,506); g.scale(1.25,1.25); faceShape(g,won?'sad':'happy',-0.8,-0.5,1,0); g.restore(); }
 var resultSnap=null, resultBlob=null, resultFile=null, resultImgReady=false, resultSaveWhenReady=false, resultCanvas=null;
 function captureResult(won){
   resultSnap={won:!!won,deaths:runDeaths|0,frames:runFrames|0,stars:starTotal(),level:Math.min(LEVELS.length,(lvIdx|0)+1)};

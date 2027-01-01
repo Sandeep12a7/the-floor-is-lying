@@ -5,14 +5,23 @@ var QS=location.search||''; var FORCE_TOUCH=/[?&]touch\b/.test(QS);
 function portraitBlocked(){ return touchMode&&H>W&&Math.min(W,H)<820; }
 
 // ---------- game state ----------
-var mode='play', lvIdx=Math.min(save.unlocked,LEVELS.length)-1, L, S, prevP, deaths=0, frames=0, parts=[], shake=0, hitstop=0,
-    respawnT=0, winT=0, introT=0, started=false, anyInput=false, squash={x:1,y:1}, blinkT=120, springAnim={}, flipFlash=0,
-    trans=null, touchMode=FORCE_TOUCH||isTouchDevice(), runDeaths=0, runFrames=0, firedAt={},
-    lastStars=0, PAR=20*60;
-function loadLevel(i){ lvIdx=i; L=LEVELS[i]; applyWorld(worldOf(i)); S=newState(L); prevP={x:S.p.x,y:S.p.y}; deaths=0; frames=0; parts=[];
-  respawnT=0; winT=0; introT=0; firedAt={}; staticDirty=true; springAnim={}; }
-function respawn(){ staticDirty=true; S=newState(L); prevP={x:S.p.x,y:S.p.y}; firedAt={}; squash={x:1,y:1}; springAnim={}; }
-// Test hook: ?level=N opens that level directly (progress is not changed).
-(function(){ var m=/[?&]level=(\d+)/.exec(location.search||''); if(m){ var n=Math.max(1,Math.min(LEVELS.length,+m[1])); lvIdx=n-1; } })();
-loadLevel(lvIdx);
+var mode='play', lvIdx=save.at, L, S, prevP, deaths=0, frames=0, parts=[], shake=0, hitstop=0, respawnT=0, winT=0, introT=0, introA=0,
+    started=false, anyInput=false, jumped=false, squash={x:1,y:1}, blinkT=2, springAnim={}, flipFlash=0, trail=[], fearT=0, flash=0,
+    trans=null, touchMode=FORCE_TOUCH||isTouchDevice(), runDeaths=0, runFrames=0, firedAt={}, lastStars=0,
+    stuck=0, // deaths since the last checkpoint
+    said={}, line={msg:'',t:0,q:[]}, corpse=null, deathMsg='', causeN={}, openA=0;
+function parOf(){ return (L.def.par||20)*60; }
+// Start the current level (L) from a checkpoint, or from the beginning.
+function placeHero(cp){ S=newState(L,cp); prevP={x:S.p.x,y:S.p.y}; firedAt={}; springAnim={}; squash={x:0.6,y:1.35}; trail=[]; corpse=null; S.tr.forEach(function(st){ st.px=st.ox; st.py=st.oy; }); if(L.def.scene) sceneNow(); snapCam(); }
+function freshLevel(level){ L=level; art.chunks={}; art.groups={}; deaths=0; frames=0; parts=[]; respawnT=0; winT=0; introT=0; introA=0; stuck=0; said={}; line={msg:'',t:0,q:[]}; face.w=0; face.mood='idle'; shake=0; flash=0; placeHero(0); }
+function loadLevel(i){ var scene=L&&L.def.scene; lvIdx=i; if(scene||world!==worldOf(i)) clearArt(); applyWorld(worldOf(i)); freshLevel(LEVELS[i]); }
+function respawn(){ placeHero(S.cp); puff(S.p.x+PW/2,S.p.y+PHT,8,P.lipHi); }
+function restartLevel(){ freshLevel(L); }
+// Scene Change repaints the whole stage while you stand on it.
+function sceneNow(){ var w=Math.floor(S.f/L.def.scene)%4; if(w!==world){ applyWorld(w); return true; } return false; }
+
+// ---------- camera ----------
+function camGoal(){ var p=S.p, ahead=90; for(var i=0;i<L.traps.length;i++) if(L.traps[i].type==='chase'&&S.tr[i].on&&!S.tr[i].done) ahead=10; var x=p.x+PW/2-VW/2+p.face*ahead, y=p.y-VH*0.56; return [Math.max(0,Math.min(L.w*T-VW,x)),Math.max(0,Math.min(L.h*T-VH,y))]; }
+function snapCam(){ var c=camGoal(); cam.x=c[0]; cam.y=c[1]; }
+function moveCam(dt){ var c=camGoal(); cam.x+=(c[0]-cam.x)*(1-Math.exp(-dt*5)); cam.y+=(c[1]-cam.y)*(1-Math.exp(-dt*7)); }
 

@@ -7,7 +7,7 @@ The Floor Is Lying is a browser troll platformer. You walk to the exit while fak
 Plain HTML, CSS, and JavaScript on a canvas. No bundler, no `package.json`, no dependencies. Do not add a root `package.json` or a `public/` folder: either could change what Vercel deploys. Physics runs on a fixed 1/60 s step.
 
 - `index.html` — the whole game, **built from `src/`**. Don't edit it by hand: change `src/`, then run `node tools/build.js` and commit both.
-- `src/` — source pieces, joined in the order listed in `tools/build.js`. `engine/` and `levels/` must stay free of browser code. Campaign levels are `LEVEL_DEFS` in `src/levels/campaign.js`. `compile()` turns each def into a playable level. Tiles: `P` start, `D` exit, `#` solid, `^` spikes.
+- `src/` — source pieces, joined in the order listed in `tools/build.js`. `engine/` and `levels/` must stay free of browser code. Campaign levels are `LEVEL_DEFS` in `src/levels/campaign.js`. `compile()` turns each def into a playable level. Tiles: `P` start, `D` exit, `K` checkpoint, `#` solid, `^` spikes. One screen is 32x18 tiles; levels can be wider or taller. All art is drawn in code (`src/art/`) and all sound is synthesised (`src/audio/`).
 - `scripts/validate-levels.js` — parses `index.html`, compiles all 25 levels, and checks each has a start and an exit.
 - `tools/` — build script and extra checks (see below).
 - `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `og.png` — install / share assets.
@@ -44,14 +44,15 @@ Extra checks:
 ```bash
 node tools/build.js --check        # index.html matches src/
 node tools/check-levels.js         # fairness and layout rules for levels marked rebuilt:true
-node tools/replay.js               # all 25 levels can be beaten, old shared links move the same
+node tools/replay.js               # all 25 levels can be beaten from every checkpoint, old shared links move the same
 node --test tools/checks.test.js   # the checks above fail when they should
 node tools/playtest.js             # clears levels 1-3 with real keys and touches
+node tools/flows.js                # old saves, checkpoints, friend links, maker, with real keys
 node tools/shots.js                # opens all 25 levels, takes screenshots to look at
 node tools/perf.js --load          # load time and size; --fps for frame rate; --soak 10 for memory
 ```
 
-The last three need Playwright installed somewhere outside this repo. After changing a level, record a new winning run with `node tools/record.js <level>`. Never regenerate `tools/fixtures/links.json`: it pins how already shared links play.
+The last four need Playwright installed somewhere outside this repo. After changing a level, record a new winning run with `node tools/record.js <level>`, and `<level>@<checkpoint>` for each checkpoint in it. Never regenerate `tools/fixtures/links.json`: it pins how already shared links play.
 
 ## Jump to any level
 
