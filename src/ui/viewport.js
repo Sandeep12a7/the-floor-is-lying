@@ -9,7 +9,7 @@ function resize(){ DPR=Math.min(quality,window.devicePixelRatio||1); W=window.in
   scale=Math.min(W/VW,H/VH); PX=scale*DPR; RES=Math.min(2.5,Math.max(0.5,PX)); sharp=RES===PX;
   stX=Math.round((W-VW*scale)/2*DPR); stY=Math.round((H-VH*scale)/2*DPR); stW=px(VW*PX); stH=px(VH*PX); offX=stX/DPR; offY=stY/DPR;
   try{ var cs=getComputedStyle(document.documentElement); safeL=parseFloat(cs.getPropertyValue('--sl'))||0; safeR=parseFloat(cs.getPropertyValue('--sr'))||0; }catch(e){}
-  clearArt(); }
+  clearArt(); unpainted=true; }
 (function(){ var st=document.createElement('style'); st.textContent=':root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}'; document.head.appendChild(st); })();
 window.addEventListener('resize',resize);
 

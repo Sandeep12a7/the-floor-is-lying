@@ -14,6 +14,6 @@ var PALS=[
   {sky:['#10112f','#1d1f52','#34327c','#5a4a97'],far:'#25265c',mid:'#1b1a45',near:'#0f0e2b',win:'#ffe08a',tile:'#2e2556',tileDk:'#1a1438',tileLt:'#43367a',lip:'#e0506f',lipHi:'#ffc76b'},
   {sky:['#1d1512','#37281f','#5a4130','#7d5d43'],far:'#5b4332',mid:'#3e2c20',near:'#241811',win:'#ffe7b0',tile:'#a87e52',tileDk:'#6f4f30',tileLt:'#c29a6b',lip:'#ecd2a4',lipHi:'#fff3d6'}];
 var P=PALS[0], world=0;
-function applyWorld(w){ world=w; P=PALS[w]; C.lip=P.lip; C.tile=P.tile; C.bgTop=P.sky[0]; C.bgBot=P.sky[1]; }
+function applyWorld(w){ world=w; P=PALS[w]; C.lip=P.lip; C.tile=P.tile; }
 function worldOf(i){ return Math.floor(i/5); }
 

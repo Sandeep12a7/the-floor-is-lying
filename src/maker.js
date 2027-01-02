@@ -22,9 +22,9 @@ var EDA='.#^FCHXS*PDR', EDL='abcdefghijkl';
 function edEncode(g){ var flat=''; for(var y=0;y<MH;y++) for(var x=0;x<MW;x++) flat+=EDL[EDA.indexOf(g[y][x])];
   var out='', i=0; while(i<flat.length){ var c=flat[i], n=1; while(i+n<flat.length&&flat[i+n]===c) n++; out+=c+(n>1?n:''); i+=n; } return '1'+out; }
 function edDecode(code){ try{ if(!code||code[0]!=='1') return null; var flat='', i=1;
-  while(i<code.length){ var c=code[i++], k=EDL.indexOf(c); if(k<0) return null; var m=/^\d+/.exec(code.slice(i)), n=m?+m[0]:1; if(m) i+=m[0].length; if(n>MW*MH) return null; for(var j=0;j<n;j++) flat+=EDA[k]; }
+  while(i<code.length){ var c=code[i++], k=EDL.indexOf(c); if(k<0) return null; var m=/^\d+/.exec(code.slice(i)), n=m?+m[0]:1; if(m) i+=m[0].length; if(flat.length+n>MW*MH) return null; for(var j=0;j<n;j++) flat+=EDA[k]; }
   if(flat.length!==MW*MH) return null; var g=[]; for(var y=0;y<MH;y++) g.push(flat.slice(y*MW,y*MW+MW).split(''));
-  var cnt=function(ch){ return flat.split(ch).length-1; }; if(cnt('P')!==1||cnt('D')!==1||cnt('R')>1) return null; return g; }catch(e){ return null; } }
+  var cnt=function(ch){ return flat.split(ch).length-1; }; if(cnt('P')!==1||cnt('D')!==1||cnt('R')>1||!edLimits(g)) return null; return g; }catch(e){ return null; } }
 function edComps(g,ch){ var seen={}, out=[]; for(var y=0;y<MH;y++) for(var x=0;x<MW;x++){ if(g[y][x]!==ch||seen[x+','+y]) continue;
   var st=[[x,y]], cells=[]; seen[x+','+y]=1; while(st.length){ var q=st.pop(); cells.push(q); [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){ var nx=q[0]+d[0], ny=q[1]+d[1];
     if(nx>=0&&nx<MW&&ny>=0&&ny<MH&&g[ny][nx]===ch&&!seen[nx+','+ny]){ seen[nx+','+ny]=1; st.push([nx,ny]); } }); } out.push(cells); } return out; }
@@ -47,7 +47,7 @@ function edDef(g,name,sub){ var fill=[], traps=[], letters='abcdefghijklmnopqrst
 function edPreview(){ freshLevel(compile(edDef(ED.g,'Your level',''))); squash={x:1,y:1}; }
 function makerWorld(){ if(world!==1){ clearArt(); applyWorld(1); } }
 function openEditor(){ var g=save.draft?edDecode(save.draft):null; ED.g=g||edBlank(); ED.verified=save.draftOk||''; custom=null; makerWorld();
-  SDK.stop(); mode='edit'; focusIdx=0; keys={l:false,r:false,j:false,t:false}; pointers={}; touchZones(); edPreview(); applyAudio();
+  SDK.stop(); mode='edit'; focusIdx=0; letGo(); edPreview(); applyAudio();
   if(!save.editorSeen){ save.editorSeen=true; persist(); showToast('Build a trap level, beat it, then send it to a friend.'); } }
 function closeEditor(){ startTrans(function(){ custom=null; loadLevel(lvIdx); mode='play'; applyAudio(); }); }
 function edSave(){ save.draft=edEncode(ED.g); persist(); }

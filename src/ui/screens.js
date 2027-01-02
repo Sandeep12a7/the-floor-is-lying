@@ -29,15 +29,15 @@ function paintBar(){ pelmet(); var par=parOf(), in_=frames<=par;
   iconBtn('pause',VW-56,7,function(x,y){ ctx.fillRect(x+11,y+10,5,16); ctx.fillRect(x+20,y+10,5,16); }, openPause); }
 function drawHUD(){ topBar();
   if(S.inv||flipFlash>0){ var a=S.inv?0.45+0.2*Math.sin(now*8):flipFlash*0.4; ctx.strokeStyle='rgba(255,93,200,'+a.toFixed(2)+')'; ctx.lineWidth=8; ctx.strokeRect(4,4,VW-8,VH-8); if(S.inv) strip('← → SWAPPED',VW/2,84,fs(15),C.flip,'#fff'); }
-  if(introT<130&&!S.won&&!S.dead&&!L.def.title&&mode==='play'&&!line.old){ var k=Math.min(1,introT/14), o=introT>108?(introT-108)/22:0; k=1-Math.pow(1-k,3); ctx.save(); ctx.globalAlpha=1-o; ctx.translate(0,(k-1)*120); var hh=Math.min(46,46*820/Math.max(820,wordWidth(L.def.name,46))); putWord(ctx,L.def.name,VW/2,96,hh,C.player,'center'); strip(L.def.sub,VW/2,172,fs(18)); ctx.restore(); }
+  if(introT<130&&!S.won&&!S.dead&&!L.def.title&&mode==='play'){ var k=Math.min(1,introT/14), o=introT>108?(introT-108)/22:0; k=1-Math.pow(1-k,3); ctx.save(); ctx.globalAlpha=1-o; ctx.translate(0,(k-1)*120); var hh=Math.min(46,46*820/Math.max(820,wordWidth(L.def.name,46))); putWord(ctx,L.def.name,VW/2,96,hh,C.player,'center'); strip(L.def.sub,VW/2,172,fs(18)); ctx.restore(); }
   hints(); speech();
   if(S.won) clearCard(winT,false); else for(var i=0;i<L.traps.length;i++) if(L.traps[i].type==='fakewin'&&S.tr[i].on&&S.tr[i].t<190) clearCard(S.tr[i].t-1,true);
   if(S.dead&&hitstop<=0) putWord(ctx,deathMsg,VW/2,170,Math.min(44,44*860/Math.max(860,wordWidth(deathMsg,44))),C.danger,'center',0.9+0.1*Math.min(1,(27-respawnT)/6)); }
 function strip(s,x,y,size,bg,fg){ ctx.font='800 '+size+'px '+FONT; var w=ctx.measureText(s).width+28, h=size+14; ctx.save(); ctx.translate(x,y); ctx.rotate(-0.008); ctx.fillStyle='rgba(20,5,25,.35)'; ctx.fillRect(-w/2+3,-h/2+4,w,h); ctx.fillStyle=bg||C.paper; poly(ctx,[-w/2,-h/2+2,w/2,-h/2,w/2-4,0,w/2,h/2,-w/2,h/2-1,-w/2+4,0]); ctx.fill(); text(s,0,1,size,fg||C.ink,'center',800); ctx.restore(); return w; }
 // What the Floor says, on a strip of paper under its face
 function speech(){ if(!line.msg||S.won) return; var size=fs(17), pop=Math.min(1,line.age*9), out=Math.min(1,line.t*6); ctx.font='800 '+size+'px '+FONT; var w=ctx.measureText(line.msg).width+28, lo=w/2+10, hi=VW-w/2-10; if(touchMode){ var c=padSpots(), a=(c.rx+c.r-offX)/scale+8, b=(c.jx-c.jr-offX)/scale-8; if(b-a>w){ lo=a+w/2; hi=b-w/2; } else { lo=hi=(a+b)/2; } }
-  var x=Math.max(lo,Math.min(hi,(face.w>0.3?face.x-cam.x:VW/2))), y=VH-22; if(face.w>0.3&&Math.abs(face.x-cam.x-x)<w/2-20){ var fy=face.y-cam.y+30; if(fy<y-20){ ctx.fillStyle=C.paper; poly(ctx,[face.x-cam.x-7,y-10,face.x-cam.x,fy+2,face.x-cam.x+7,y-10]); ctx.globalAlpha=out; ctx.fill(); } }
-  ctx.save(); ctx.globalAlpha=out; ctx.translate(x,y); ctx.scale(0.7+0.3*pop,0.7+0.3*pop); ctx.translate(-x,-y); strip(line.msg,x,y,size); ctx.restore(); }
+  ctx.save(); ctx.globalAlpha=out; var x=Math.max(lo,Math.min(hi,(face.w>0.3?face.x-cam.x:VW/2))), y=VH-22; if(face.w>0.3&&Math.abs(face.x-cam.x-x)<w/2-20){ var fy=face.y-cam.y+30; if(fy<y-20){ ctx.fillStyle=C.paper; poly(ctx,[face.x-cam.x-7,y-10,face.x-cam.x,fy+2,face.x-cam.x+7,y-10]); ctx.fill(); } }
+  ctx.translate(x,y); ctx.scale(0.7+0.3*pop,0.7+0.3*pop); ctx.translate(-x,-y); strip(line.msg,x,y,size); ctx.restore(); }
 function hints(){ if(mode!=='play'||S.dead||S.won) return; var px=S.p.x+PW/2-cam.x, py=S.p.y-cam.y, b=Math.sin(now*6)*4, kind='';
   if((custom?custom.kind==='friend':lvIdx===0)&&!anyInput&&now>0.9) kind='go'; else if(!jumped&&!custom&&lvIdx===1&&introT>60) kind='jump'; if(!kind) return;
   if(kind==='go'){ if(touchMode){ strip('Hold  ▶  to walk',Math.max(150,px+70),py+92,fs(17)); } else { keycap(px+30+b,py-10,'→'); strip('walk',px+106+b,py+8,fs(16)); } }

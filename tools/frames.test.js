@@ -25,16 +25,19 @@ for (const [w, h, dpr] of PHONES) test('whole-pixel copies on ' + w + 'x' + h + 
     }
   }
 });
-test('no ground or scenery is built while you are playing', () => {
-  const runs = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'fixtures', 'runs.json'), 'utf8'));
-  for (const level of [2, 5, 15, 23, 25]) {
-    const G = openGame({ w: 844, h: 390, dpr: 2, query: '?level=' + level }), held = {}, keys = { l: 'ArrowLeft', r: 'ArrowRight', j: ' ' };
-    G.frame(); G.frame();
-    decodeRun(runs[level].run).slice(0, -3).forEach((input, i) => {
-      for (const k in keys) if (input[k] !== !!held[k]) { held[k] = input[k]; G.key(keys[k], input[k]); }
-      G.made = []; G.frame();
+const runs = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'fixtures', 'runs.json'), 'utf8')), KEYS = { l: 'ArrowLeft', r: 'ArrowRight', j: 'Space' };
+// Plays the recorded winning run of every level, step for step, and watches for big pictures made on the way.
+for (const from of [1, 6, 11, 16, 21]) test('nothing big is built while you are playing, levels ' + from + ' to ' + (from + 4), () => {
+  for (let level = from; level < from + 5; level++) {
+    const G = openGame({ query: '?level=' + level }), held = {}, run = decodeRun(runs[level].run); let step = 0;
+    G.frame();
+    for (let i = 0; i < run.length * 2 && !G.peek('S.won||S.dead'); i++) {
+      step = G.peek('S.f'); const input = run[step]; if (!input) break;
+      for (const k in KEYS) if (input[k] !== !!held[k]) { held[k] = input[k]; G.key(KEYS[k], input[k]); }
+      G.peek('acc=DT/2'); G.made = []; G.frame(); // exactly one step a frame, so the recorded keys stay in time
       const big = G.made.filter((c) => c.width * c.height >= G.canvas.width * G.canvas.height * 0.1); // a word or a prop is fine
-      assert.equal(big.length, 0, 'level ' + level + ' builds ' + big.length + ' big pictures in frame ' + i + ': ' + big.map((c) => c.width + 'x' + c.height));
-    });
+      assert.equal(big.length, 0, 'level ' + level + ' builds ' + big.length + ' big pictures in step ' + step + ': ' + big.map((c) => c.width + 'x' + c.height));
+    }
+    assert.ok(step > run.length * 0.5, 'level ' + level + ' stopped early, at step ' + step + ' of ' + run.length);
   }
 });

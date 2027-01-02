@@ -1,7 +1,7 @@
 // ---------- simulation tick ----------
 function runTrans(){ if(!trans) return; trans.t++; if(trans.t===trans.mid) trans.fn(); if(trans.t>=trans.end) trans=null; }
 function tick(){
-  pollPad(); runTrans();
+  runTrans();
   if(hitstop>0){ hitstop--; return; }
   var inp={l:keys.l||touch.l||pad.l, r:keys.r||touch.r||pad.r, j:keys.j||touch.j||pad.j};
   if(S.dead){ if(--respawnT<=0||(respawnT<16&&inp.j&&!deadJ)) respawn(); deadJ=inp.j; return; }
@@ -24,8 +24,8 @@ function watch(){ var p=S.p, sp=Math.abs(p.vx), cx=p.x+PW/2, col=Math.floor(cx/T
   if(p.g&&sp>120&&S.f%10===0){ SFX.foot(); puff(cx-Math.sign(p.vx)*9,S.gs>0?p.y+PHT:p.y,2,P.lip); }
   if((Math.abs(p.vy)>560||S.gs<0&&!p.g)&&S.f%2===0) trail.push({x:p.x,y:p.y,a:1});
   var says=L.def.says; if(says) for(i=0;i<says.length;i++){ var s=says[i]; if(!said[i]&&!(i&&s[0]<says[i-1][0]&&!said[i-1])&&(col===s[0]||col===s[0]+1)&&row>=(s[2]||0)&&row<=(s[3]===undefined?99:s[3])){ said[i]=1; speak(s[1]); } }
-  for(i=0;i<L.traps.length;i++){ t=L.traps[i]; st=S.tr[i]; if(st.on&&!st.done&&t.delay&&st.t<=t.delay&&t.type!=='grav') fearT=0.25; if((t.type==='fakedoor')&&Math.hypot(t.fx+15-cx,t.fy+30-p.y)<85) fearT=0.15; if(t.type==='chase'&&st.on&&!st.done){ fearT=0.2; if(S.f%9===0) SFX.rumble(Math.max(0.15,1-Math.abs(st.ox-cx)/700)); addShake(Math.max(0,2.4-Math.abs(st.ox-cx)/160),true); } } }
-function addShake(n,soft){ if(calm()) return; shake=soft?Math.max(shake,n):Math.max(shake,n); }
+  for(i=0;i<L.traps.length;i++){ t=L.traps[i]; st=S.tr[i]; if(st.on&&!st.done&&t.delay&&st.t<=t.delay&&t.type!=='grav') fearT=0.25; if((t.type==='fakedoor')&&Math.hypot(t.fx+15-cx,t.fy+30-p.y)<85) fearT=0.15; if(t.type==='chase'&&st.on&&!st.done){ fearT=0.2; if(S.f%9===0) SFX.rumble(Math.max(0.15,1-Math.abs(st.ox-cx)/700)); addShake(Math.max(0,2.4-Math.abs(st.ox-cx)/160)); } } }
+function addShake(n){ if(!calm()) shake=Math.max(shake,n); }
 function speak(m,soon){ if(soon){ line.q=[]; line.msg=''; } if(line.msg&&line.age<0.7){ line.q=[m]; line.t=Math.min(line.t,0.7-line.age); } else { line.msg=m; line.t=1.5+m.length*0.055; line.age=0; face.talk=Math.min(1.5,m.length*0.05); SFX.mumble(m); } }
 function runLine(dt){ if(!line.msg) return; line.age+=dt; line.t-=dt; if(line.t<=0){ line.msg=''; if(line.q.length) speak(line.q.shift()); } }
 // First line for each cause is the one a new player meets first.

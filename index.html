@@ -347,7 +347,7 @@ function step(L,s,inp){
   for(var sp=0;sp<L.springs.length;sp++){ var S=L.springs[sp]; if(p.vy>=0&&ov(pr,{x:S.x*T+3,y:S.y*T+18,w:24,h:12})){ p.vy=-PH.spring; p.g=false; p.co=0; p.jc=false; s.ev.push({k:'spring',i:sp}); } }
   for(var ci=0;ci<L.cps.length;ci++) if(ci+1>s.cp&&ov(pr,{x:L.cps[ci].tx*T,y:L.cps[ci].ty*T-30,w:30,h:60})){ s.cp=ci+1; s.ev.push({k:'cp',i:ci}); }
   // hazards
-  if(p.y>L.h*T+40||p.y<-80){ kill(s,'fall'); return s; }
+  if(p.y>L.h*T+40||s.gs<0&&p.y<-80){ kill(s,'fall'); return s; }
   var hb={x:p.x+2,y:p.y+2,w:PW-4,h:PHT-3};
   if(hitsSpikes(L,s,hb)){ kill(s,'spike'); return s; }
   for(var si=0;si<L.traps.length;si++){ var ht=L.traps[si], hs=s.tr[si], ty=ht.type;
@@ -386,7 +386,7 @@ var PALS=[
   {sky:['#10112f','#1d1f52','#34327c','#5a4a97'],far:'#25265c',mid:'#1b1a45',near:'#0f0e2b',win:'#ffe08a',tile:'#2e2556',tileDk:'#1a1438',tileLt:'#43367a',lip:'#e0506f',lipHi:'#ffc76b'},
   {sky:['#1d1512','#37281f','#5a4130','#7d5d43'],far:'#5b4332',mid:'#3e2c20',near:'#241811',win:'#ffe7b0',tile:'#a87e52',tileDk:'#6f4f30',tileLt:'#c29a6b',lip:'#ecd2a4',lipHi:'#fff3d6'}];
 var P=PALS[0], world=0;
-function applyWorld(w){ world=w; P=PALS[w]; C.lip=P.lip; C.tile=P.tile; C.bgTop=P.sky[0]; C.bgBot=P.sky[1]; }
+function applyWorld(w){ world=w; P=PALS[w]; C.lip=P.lip; C.tile=P.tile; }
 function worldOf(i){ return Math.floor(i/5); }
 
 // ---------- viewport ----------
@@ -400,7 +400,7 @@ function resize(){ DPR=Math.min(quality,window.devicePixelRatio||1); W=window.in
   scale=Math.min(W/VW,H/VH); PX=scale*DPR; RES=Math.min(2.5,Math.max(0.5,PX)); sharp=RES===PX;
   stX=Math.round((W-VW*scale)/2*DPR); stY=Math.round((H-VH*scale)/2*DPR); stW=px(VW*PX); stH=px(VH*PX); offX=stX/DPR; offY=stY/DPR;
   try{ var cs=getComputedStyle(document.documentElement); safeL=parseFloat(cs.getPropertyValue('--sl'))||0; safeR=parseFloat(cs.getPropertyValue('--sr'))||0; }catch(e){}
-  clearArt(); }
+  clearArt(); unpainted=true; }
 (function(){ var st=document.createElement('style'); st.textContent=':root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}'; document.head.appendChild(st); })();
 window.addEventListener('resize',resize);
 
@@ -476,8 +476,9 @@ var SDK={playing:false,ready:false,kind:'',
   stop:function(){ if(!this.playing) return; this.playing=false; if(!this.ready) return; try{ if(this.kind==='poki') window.PokiSDK.gameplayStop();
     else if(this.kind==='cg') window.CrazyGames.SDK.game.gameplayStop(); }catch(e){} },
   // Ad break at a natural pause (between levels). done() always runs exactly once, ad or no ad.
+  // While inAd is set the game stands still and ignores every key, tap and gamepad.
   adBreak:function(done){ var self=this, finished=false; function fin(){ if(finished) return; finished=true; self.inAd=false; adMuted(false); done(); }
-    if(!this.ready){ fin(); return; } this.inAd=true; this.stop();
+    if(!this.ready){ fin(); return; } this.inAd=true; this.stop(); letGo();
     try{ if(this.kind==='poki'){ window.PokiSDK.commercialBreak(function(){ adMuted(true); }).then(fin,fin); setTimeout(fin,45000); return; }
       if(this.kind==='cg'){ window.CrazyGames.SDK.ad.requestAd('midgame',{adStarted:function(){ adMuted(true); },adFinished:fin,adError:fin}); setTimeout(fin,45000); return; } }catch(e){}
     fin(); }};
@@ -604,10 +605,12 @@ var mode='play', lvIdx=save.at, L, S, prevP, deaths=0, frames=0, parts=[], shake
 function parOf(){ return (L.def.par||20)*60; }
 // Start the current level (L) from a checkpoint, or from the beginning.
 function placeHero(cp){ S=newState(L,cp); prevP={x:S.p.x,y:S.p.y}; firedAt={}; springAnim={}; squash={x:0.6,y:1.35}; trail=[]; corpse=null; S.tr.forEach(function(st){ st.px=st.ox; st.py=st.oy; }); if(L.def.scene) sceneNow(); snapCam(); }
-function freshLevel(level){ L=level; art.chunks={}; art.groups={}; deaths=0; frames=0; parts=[]; respawnT=0; winT=0; introT=0; introA=0; stuck=0; said={}; line={msg:'',t:0,q:[]}; face.w=0; face.mood='idle'; shake=0; flash=0; placeHero(0); }
+function freshLevel(level){ if(L!==level){ art.chunks={}; art.groups={}; } L=level; deaths=0; frames=0; parts=[]; respawnT=0; winT=0; introT=0; introA=0; stuck=0; said={}; line={msg:'',t:0,q:[]}; face.w=0; face.mood='idle'; shake=0; flash=0; placeHero(0); }
 function loadLevel(i){ var scene=L&&L.def.scene; lvIdx=i; if(scene||world!==worldOf(i)) clearArt(); applyWorld(worldOf(i)); freshLevel(LEVELS[i]); paintAhead(); }
 // Paint the whole level while the curtain is shut, so nothing has to be painted in the middle of a jump.
-function paintAhead(){ var w=world, list=L.def.scene?[0,1,2,3]:[w]; list.forEach(function(k){ applyWorld(k); buildSet(); if(k===1) [0,1,2].forEach(waveStrip); for(var cy=0;cy*SH<L.h;cy++) for(var cx=0;cx*SW<L.w;cx++) chunk(cx,cy); for(var c in L.groups) if(L.groups[c].solids.length) groupSprite(c,L.traps[L.groups[c].trap]); }); applyWorld(w); buildSet(); L.traps.forEach(function(t){ if(t.type==='chase') (t.skin==='wave'?waveSprite:t.skin==='rug'?rugSprite:bossSprite)(); }); }
+var unpainted=false; // the screen changed size, so all pictures were thrown away
+function paintAhead(){ unpainted=false; var w=world, list=L.def.scene?[0,1,2,3]:[w]; list.forEach(function(k){ applyWorld(k); buildSet(); if(k===1) [0,1,2].forEach(waveStrip); for(var cy=0;cy*SH<L.h;cy++) for(var cx=0;cx*SW<L.w;cx++) chunk(cx,cy); for(var c in L.groups) if(L.groups[c].solids.length) groupSprite(c,L.traps[L.groups[c].trap]); }); applyWorld(w); buildSet(); L.traps.forEach(function(t){ if(t.type==='chase') (t.skin==='wave'?waveSprite:t.skin==='rug'?rugSprite:bossSprite)(); if(t.type==='tide'){ liquidSprite(t.kill==='lava'); if(t.kill==='lava') hazeSprite(); } if(t.type==='lamp') holeSprite(560,1); });
+  if(L.def.dark) [184,188,192,196].forEach(function(r){ holeSprite(r,1); }); } // the hero's light breathes between these sizes
 function respawn(){ placeHero(S.cp); puff(S.p.x+PW/2,S.p.y+PHT,8,P.lipHi); }
 function restartLevel(){ freshLevel(L); }
 // Scene Change repaints the whole stage while you stand on it.
@@ -622,7 +625,7 @@ function moveCam(dt){ var c=camGoal(); cam.x+=(c[0]-cam.x)*(1-Math.exp(-dt*5)); 
 var keys={l:false,r:false,j:false,t:false}, touch={l:false,r:false,j:false,t:false}, pad={l:false,r:false,j:false,t:false}, pointers={};
 var KEYMAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyZ:'j'};
 window.addEventListener('keydown',function(e){ ensureAudio(); var k=KEYMAP[e.code];
-  if(k||e.code==='Space'||e.code.indexOf('Arrow')===0) e.preventDefault();
+  if(k||e.code==='Space'||e.code.indexOf('Arrow')===0) e.preventDefault(); if(SDK.inAd) return;
   if(mode==='edit'){ if(trans){ if(k) keys[k]=true; } else edKey(e.code); return; }
   if(mode!=='play'){ if(!trans) menuKey(e.code); return; }
   if(k){ keys[k]=true; if(!FORCE_TOUCH) touchMode=false; }
@@ -637,7 +640,7 @@ function tR(){ return Math.max(34,Math.min(64,Math.min(W,H)*0.11)); }
 function padSpots(){ var r=tR(), y=H-r*1.25-6, lx=r*1.15+6+safeL, jr=r*1.15; return {r:r,jr:jr,y:y,lx:lx,rx:lx+r*2.2,jx:W-Math.max(offX/2,jr+8+safeR)}; }
 function touchZones(){ touch.l=touch.r=touch.j=touch.t=false; for(var id in pointers){ var p=pointers[id]; if(p.ui) continue;
   var c=padSpots(); if(p.sx>W*0.55) touch.j=true; else if(p.sx<(c.lx+c.rx)/2) touch.l=true; else if(p.sx<W*0.45) touch.r=true; } }
-cv.addEventListener('pointerdown',function(e){ ensureAudio(); var p=toLogical(e); if(e.pointerType==='touch') touchMode=true;
+cv.addEventListener('pointerdown',function(e){ ensureAudio(); if(SDK.inAd){ e.preventDefault(); return; } var p=toLogical(e); if(e.pointerType==='touch') touchMode=true;
   var hit=trans?null:hitButton(p.x,p.y); if(hit){ SFX.click(); hit.fn(); pointers[e.pointerId]={x:p.x,y:p.y,ui:true}; e.preventDefault(); return; }
   if(mode==='edit'&&!trans){ edDrag=e.pointerId; edPaint(p,true); try{cv.setPointerCapture(e.pointerId);}catch(_){} e.preventDefault(); return; }
   if(mode==='play'&&e.pointerType!=='mouse'){ pointers[e.pointerId]={x:p.x,y:p.y,sx:p.sx,sy:p.sy}; try{cv.setPointerCapture(e.pointerId);}catch(_){} touchZones(); }
@@ -648,10 +651,21 @@ cv.addEventListener('pointerup',endPtr); cv.addEventListener('pointercancel',end
 window.addEventListener('touchend',function(){ ensureAudio(); },{passive:true});
 cv.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 var hover={x:-1,y:-1};
-function pollPad(){ pad.l=pad.r=pad.j=pad.t=false; var gps=navigator.getGamepads?navigator.getGamepads():[]; for(var i=0;i<gps.length;i++){ var g=gps[i]; if(!g) continue;
-  var ax=g.axes[0]||0; pad.l=pad.l||ax<-0.4||(g.buttons[14]&&g.buttons[14].pressed); pad.r=pad.r||ax>0.4||(g.buttons[15]&&g.buttons[15].pressed);
-  pad.j=pad.j||(g.buttons[0]&&g.buttons[0].pressed); pad.t=pad.t||(g.buttons[1]&&g.buttons[1].pressed)||(g.buttons[2]&&g.buttons[2].pressed)||(g.buttons[6]&&g.buttons[6].pressed); if(g.buttons[9]&&g.buttons[9].pressed&&!padStart&&mode==='play') openPause(); padStart=!!(g.buttons[9]&&g.buttons[9].pressed); } }
-var padStart=false;
+// Forget everything that is held down.
+function letGo(){ keys={l:false,r:false,j:false,t:false}; pointers={}; touchZones(); }
+// Gamepad. Held directions and A steer the hero; each new press also works like a key in the menus and the maker.
+var padWas={}, padHold=false; // padHold: A went down in a menu, so it is not a jump until it is let go
+function pollPad(){ var gps=[], now_={}, k, fresh=''; try{ gps=navigator.getGamepads&&navigator.getGamepads()||[]; }catch(e){} // some portals forbid gamepads
+  pad.l=pad.r=pad.j=false;
+  for(var i=0;i<gps.length;i++){ var g=gps[i]; if(!g) continue; var ax=g.axes[0]||0, ay=g.axes[1]||0, b=function(n){ return !!(g.buttons[n]&&g.buttons[n].pressed); }, far=function(v,name){ return v>(padWas[name]?0.3:0.5); };
+    if(ax<-0.4||b(14)) pad.l=true; if(ax>0.4||b(15)) pad.r=true;
+    var held={A:b(0),B:b(1),X:b(2),Y:b(3),Start:b(9),ArrowUp:b(12)||far(-ay,'ArrowUp'),ArrowDown:b(13)||far(ay,'ArrowDown'),ArrowLeft:b(14)||far(-ax,'ArrowLeft'),ArrowRight:b(15)||far(ax,'ArrowRight')};
+    for(k in held) if(held[k]) now_[k]=true; }
+  for(k in now_) if(!padWas[k]&&!fresh) fresh=k;
+  padWas=now_; padHold=!!now_.A&&(padHold||mode!=='play'); pad.j=!!now_.A&&!padHold;
+  if(fresh){ if(!FORCE_TOUCH) touchMode=false; padPress(fresh); } }
+function padPress(name){ if(trans||SDK.inAd) return; if(mode==='play'){ if(name==='Start') openPause(); return; }
+  var code={A:'Space',B:'Escape',X:'KeyE',Y:'KeyQ',Start:mode==='pause'?'Escape':mode==='edit'?'KeyT':'Enter'}[name]||name; if(mode==='edit') edKey(code); else menuKey(code); }
 
 // ---------- menus ----------
 var buttons=[], focusIdx=0, lastNavCount=1;
@@ -665,7 +679,7 @@ function menuKey(code){ var nav=buttons.filter(function(b){return b.nav;}); if(!
 // Returning players get a menu on the opening stage. New players are already playing.
 function openTitle(){ mode='title'; focusIdx=0; lvIdx=save.at; }
 function playLevel(i){ startTrans(function(){ loadLevel(i); save.at=i; persist(); mode='play'; if(started) SDK.start(); applyAudio(); }); }
-function openPause(){ if(mode!=='play') return; mode='pause'; focusIdx=0; SDK.stop(); applyAudio(); keys={l:false,r:false,j:false,t:false}; pointers={}; touchZones(); }
+function openPause(){ if(mode!=='play'||SDK.inAd) return; mode='pause'; focusIdx=0; SDK.stop(); applyAudio(); letGo(); }
 var levelsReturn='pause';
 function openLevels(from){ levelsReturn=from; mode='levels'; focusIdx=0; }
 function closeLevels(){ mode=(levelsReturn==='end'&&!resultSnap)?'pause':levelsReturn; focusIdx=0; }
@@ -817,7 +831,7 @@ function toggleFullscreen(){ try{ if(fsOn()){ (document.exitFullscreen||document
 // ---------- simulation tick ----------
 function runTrans(){ if(!trans) return; trans.t++; if(trans.t===trans.mid) trans.fn(); if(trans.t>=trans.end) trans=null; }
 function tick(){
-  pollPad(); runTrans();
+  runTrans();
   if(hitstop>0){ hitstop--; return; }
   var inp={l:keys.l||touch.l||pad.l, r:keys.r||touch.r||pad.r, j:keys.j||touch.j||pad.j};
   if(S.dead){ if(--respawnT<=0||(respawnT<16&&inp.j&&!deadJ)) respawn(); deadJ=inp.j; return; }
@@ -840,8 +854,8 @@ function watch(){ var p=S.p, sp=Math.abs(p.vx), cx=p.x+PW/2, col=Math.floor(cx/T
   if(p.g&&sp>120&&S.f%10===0){ SFX.foot(); puff(cx-Math.sign(p.vx)*9,S.gs>0?p.y+PHT:p.y,2,P.lip); }
   if((Math.abs(p.vy)>560||S.gs<0&&!p.g)&&S.f%2===0) trail.push({x:p.x,y:p.y,a:1});
   var says=L.def.says; if(says) for(i=0;i<says.length;i++){ var s=says[i]; if(!said[i]&&!(i&&s[0]<says[i-1][0]&&!said[i-1])&&(col===s[0]||col===s[0]+1)&&row>=(s[2]||0)&&row<=(s[3]===undefined?99:s[3])){ said[i]=1; speak(s[1]); } }
-  for(i=0;i<L.traps.length;i++){ t=L.traps[i]; st=S.tr[i]; if(st.on&&!st.done&&t.delay&&st.t<=t.delay&&t.type!=='grav') fearT=0.25; if((t.type==='fakedoor')&&Math.hypot(t.fx+15-cx,t.fy+30-p.y)<85) fearT=0.15; if(t.type==='chase'&&st.on&&!st.done){ fearT=0.2; if(S.f%9===0) SFX.rumble(Math.max(0.15,1-Math.abs(st.ox-cx)/700)); addShake(Math.max(0,2.4-Math.abs(st.ox-cx)/160),true); } } }
-function addShake(n,soft){ if(calm()) return; shake=soft?Math.max(shake,n):Math.max(shake,n); }
+  for(i=0;i<L.traps.length;i++){ t=L.traps[i]; st=S.tr[i]; if(st.on&&!st.done&&t.delay&&st.t<=t.delay&&t.type!=='grav') fearT=0.25; if((t.type==='fakedoor')&&Math.hypot(t.fx+15-cx,t.fy+30-p.y)<85) fearT=0.15; if(t.type==='chase'&&st.on&&!st.done){ fearT=0.2; if(S.f%9===0) SFX.rumble(Math.max(0.15,1-Math.abs(st.ox-cx)/700)); addShake(Math.max(0,2.4-Math.abs(st.ox-cx)/160)); } } }
+function addShake(n){ if(!calm()) shake=Math.max(shake,n); }
 function speak(m,soon){ if(soon){ line.q=[]; line.msg=''; } if(line.msg&&line.age<0.7){ line.q=[m]; line.t=Math.min(line.t,0.7-line.age); } else { line.msg=m; line.t=1.5+m.length*0.055; line.age=0; face.talk=Math.min(1.5,m.length*0.05); SFX.mumble(m); } }
 function runLine(dt){ if(!line.msg) return; line.age+=dt; line.t-=dt; if(line.t<=0){ line.msg=''; if(line.q.length) speak(line.q.shift()); } }
 // First line for each cause is the one a new player meets first.
@@ -1108,13 +1122,15 @@ function drawPlayer(g,al){ if(S.dead) return; var p=S.p, x=prevP.x+(p.x-prevP.x)
   if(S.inv){ for(i=0;i<3;i++){ var a=now*5+i*2.1; g.fillStyle=C.flip; g.beginPath(); g.arc(x+10+Math.cos(a)*17,y-7+Math.sin(a)*4,2.6,0,7); g.fill(); } } }
 
 // ---- water, lava, waves and things that chase ----
+function liquidSprite(lava){ return sprite('liquid'+lava,VW+22,144,function(q){ var gr=q.createLinearGradient(0,-6,0,144); gr.addColorStop(0,lava?'rgba(255,190,70,.97)':'rgba(120,225,220,.62)'); gr.addColorStop(0.25,lava?'rgba(255,96,36,.97)':'rgba(30,130,150,.7)'); gr.addColorStop(1,lava?'rgba(150,20,20,.98)':'rgba(8,52,80,.85)'); q.fillStyle=gr; q.fillRect(0,0,VW+24,146); }); }
+function hazeSprite(){ return sprite('haze',VW+22,110,function(q){ var lg=q.createLinearGradient(0,0,0,110); lg.addColorStop(0,'rgba(255,90,20,0)'); lg.addColorStop(1,'rgba(255,110,30,.4)'); q.fillStyle=lg; q.fillRect(0,0,VW+24,112); }); }
 function drawLiquids(g){ for(var i=0;i<L.traps.length;i++){ var t=L.traps[i], st=S.tr[i]; if(t.type==='tide'){ var x0=t.x[0]*T, x1=(t.x[1]+1)*T, y=st.oy, bot=L.h*T, lava=t.kill==='lava'; if(y>cam.y+VH+20) continue; var a=Math.max(x0,cam.x-10), b=Math.min(x1,cam.x+VW+10); if(a>=b) continue;
       // the body is one picture, lined up with the surface; only the moving edge is a shape
-      var wave=function(x){ return y+Math.sin(x*0.045+now*3)*3+Math.sin(x*0.02-now*2)*2; }, ya=Math.round((y+6)*PX)/PX, al=Math.round(a*PX)/PX, bl=Math.round(b*PX)/PX, body=sprite('liquid'+lava,VW+22,144,function(q){ var gr=q.createLinearGradient(0,-6,0,144); gr.addColorStop(0,lava?'rgba(255,190,70,.97)':'rgba(120,225,220,.62)'); gr.addColorStop(0.25,lava?'rgba(255,96,36,.97)':'rgba(30,130,150,.7)'); gr.addColorStop(1,lava?'rgba(150,20,20,.98)':'rgba(8,52,80,.85)'); q.fillStyle=gr; q.fillRect(0,0,VW+24,146); }), x;
+      var wave=function(x){ return y+Math.sin(x*0.045+now*3)*3+Math.sin(x*0.02-now*2)*2; }, ya=Math.round((y+6)*PX)/PX, al=Math.round(a*PX)/PX, bl=Math.round(b*PX)/PX, body=liquidSprite(lava), x;
       var bw=Math.round((bl-al)*RES), bh=Math.min(body.height,Math.round((bot-ya)*RES)); if(bh>0){ g.save(); g.beginPath(); g.rect(al,ya,bw/RES,bh/RES); g.clip(); put(g,body,al,ya); g.restore(); } g.fillStyle=lava?'rgba(150,20,20,.98)':'rgba(8,52,80,.85)'; if(bot>ya+body.ph) g.fillRect(al,ya+body.ph,bl-al,bot-ya-body.ph);
       g.fillStyle=lava?'rgba(255,175,65,.97)':'rgba(106,210,209,.63)'; g.beginPath(); g.moveTo(al,ya); for(x=al;x<bl;x+=10) g.lineTo(x,wave(x)); g.lineTo(bl,wave(bl)); g.lineTo(bl,ya); g.closePath(); g.fill();
       g.strokeStyle=lava?'#fff0b0':'rgba(240,255,250,.9)'; g.lineWidth=3; g.beginPath(); for(x=a;x<=b;x+=10) g.lineTo(x,y+Math.sin(x*0.045+now*3)*3+Math.sin(x*0.02-now*2)*2); g.stroke();
-      if(lava){ var haze=sprite('haze',VW+22,110,function(q){ var lg=q.createLinearGradient(0,0,0,110); lg.addColorStop(0,'rgba(255,90,20,0)'); lg.addColorStop(1,'rgba(255,110,30,.4)'); q.fillStyle=lg; q.fillRect(0,0,VW+24,112); }); var top=Math.round(y*PX)/PX-haze.ph; g.save(); g.beginPath(); g.rect(al,top,bw/RES,haze.ph); g.clip(); g.globalCompositeOperation='lighter'; put(g,haze,al,top); g.restore(); for(x=0;x<(x1-x0)/46;x++){ var u=(now*0.7+x*0.37)%1, bx=x0+22+x*46; if(bx<a||bx>b) continue; g.fillStyle='rgba(255,240,170,'+(1-u)+')'; g.beginPath(); g.arc(bx,y+5,2+u*6,Math.PI,0); g.fill(); } }
+      if(lava){ var haze=hazeSprite(); var top=Math.round(y*PX)/PX-haze.ph; g.save(); g.beginPath(); g.rect(al,top,bw/RES,haze.ph); g.clip(); g.globalCompositeOperation='lighter'; put(g,haze,al,top); g.restore(); for(x=0;x<(x1-x0)/46;x++){ var u=(now*0.7+x*0.37)%1, bx=x0+22+x*46; if(bx<a||bx>b) continue; g.fillStyle='rgba(255,240,170,'+(1-u)+')'; g.beginPath(); g.arc(bx,y+5,2+u*6,Math.PI,0); g.fill(); } }
       if(t.kill==='eel') for(x=Math.ceil(a/230);x*230<b;x++){ var ex=x*230+Math.sin(now+x)*50, ey=y+16+Math.sin(now*2+x)*5; g.strokeStyle='#ffe08a'; g.lineWidth=6; g.lineCap='round'; g.beginPath(); for(var k=0;k<7;k++) g.lineTo(ex-k*8,ey+Math.sin(now*7+k)*4); g.stroke(); g.fillStyle=C.face; g.fillRect(ex,ey-2,3,3); } }
     else if(t.type==='chase'&&st.on&&!st.done) drawChase(g,t,st); } }
 function drawChase(g,t,st){ var x=st.ox, d=t.dir, base=15*T, i; if(st.done){ if(t.skin==='wave'&&d>0){ g.save(); g.translate(x,base); g.rotate(0.12); put(g,waveSprite(),-250,-330); g.restore(); g.fillStyle='#2c1520'; [-190,-40].forEach(function(q){ g.beginPath(); g.arc(x+q,base-6,13,0,7); g.fill(); }); } return; }
@@ -1167,9 +1183,11 @@ function drawChunks(g){ g.setTransform(1,0,0,1,0,0); var low=orgY+Math.round(L.h
 
 // ---- darkness with pools of light ----
 // The dark sheet is kept; each frame only the lights that moved are patched and cut out again.
-function drawDark(g){ if(!L.def.dark) return; var k=art.layers.sharp?PX:1/3, D=art.dark; if(!D) D=art.dark={old:[],c:makeCanvas(VW,VH,k,function(q){ q.fillStyle='rgba(6,4,24,.9)'; q.fillRect(0,0,VW+4,VH+4); })}; var d=D.c.getContext('2d'); d.setTransform(1,0,0,1,0,0); d.globalCompositeOperation='source-over'; d.globalAlpha=1; d.fillStyle='rgba(6,4,24,.9)';
+function darkRes(){ return art.layers.sharp?PX:1/3; }
+function holeSprite(r,a){ return sprite('hole'+r+'|'+a,r*2,r*2,function(q){ q.globalAlpha=a; q.drawImage(art.layers.glow,0,0,r*2,r*2); q.drawImage(art.layers.glow,r*0.2,r*0.2,r*1.6,r*1.6); },darkRes()); }
+function drawDark(g){ if(!L.def.dark) return; var k=darkRes(), D=art.dark; if(!D) D=art.dark={old:[],c:makeCanvas(VW,VH,k,function(q){ q.fillStyle='rgba(6,4,24,.9)'; q.fillRect(0,0,VW+4,VH+4); })}; var d=D.c.getContext('2d'); d.setTransform(1,0,0,1,0,0); d.globalCompositeOperation='source-over'; d.globalAlpha=1; d.fillStyle='rgba(6,4,24,.9)';
   D.old.forEach(function(r){ d.clearRect(r[0],r[1],r[2],r[2]); d.fillRect(r[0],r[1],r[2],r[2]); }); D.old=[]; d.globalCompositeOperation='destination-out';
-  function hole(x,y,r,a){ x-=cam.x; y-=cam.y; r=Math.round(r/4)*4; if(x<-r||x>VW+r||y<-r||y>VH+r) return; var s=sprite('hole'+r+'|'+a,r*2,r*2,function(q){ q.globalAlpha=a; q.drawImage(art.layers.glow,0,0,r*2,r*2); q.drawImage(art.layers.glow,r*0.2,r*0.2,r*1.6,r*1.6); },k), X=Math.round((x-r)*k), Y=Math.round((y-r)*k); d.drawImage(s,X,Y); D.old.push([X,Y,s.width]); }
+  function hole(x,y,r,a){ x-=cam.x; y-=cam.y; r=Math.round(r/4)*4; if(x<-r||x>VW+r||y<-r||y>VH+r) return; var s=holeSprite(r,a), X=Math.round((x-r)*k), Y=Math.round((y-r)*k); d.drawImage(s,X,Y); D.old.push([X,Y,s.width]); }
   hole(S.p.x+10,S.p.y+12,190+Math.sin(now*3)*5,1); hole(S.door.x+15,S.door.y+30,110,0.8); hole(face.x,face.y,70,0.7); L.cps.forEach(function(c){ hole(c.tx*T+15,c.ty*T,90,0.8); }); for(var i=0;i<L.traps.length;i++){ var t=L.traps[i]; if(t.type==='lamp') hole(t.at[0]*T+15,t.at[1]*T,S.tr[i].lit?560:80,1); if(t.type==='fakedoor') hole(t.fx+15,t.fy+16,46,0.8); if(t.type==='lit') t.gs.forEach(function(c){ if(groupSolid(L,S,c).on){ var b=bounds(c); hole((b[0]+b[2]+1)*T/2,b[1]*T+6,80,0.9); } }); }
   screenT(); full(g,D.c); worldT(); }
 
@@ -1211,15 +1229,15 @@ function paintBar(){ pelmet(); var par=parOf(), in_=frames<=par;
   iconBtn('pause',VW-56,7,function(x,y){ ctx.fillRect(x+11,y+10,5,16); ctx.fillRect(x+20,y+10,5,16); }, openPause); }
 function drawHUD(){ topBar();
   if(S.inv||flipFlash>0){ var a=S.inv?0.45+0.2*Math.sin(now*8):flipFlash*0.4; ctx.strokeStyle='rgba(255,93,200,'+a.toFixed(2)+')'; ctx.lineWidth=8; ctx.strokeRect(4,4,VW-8,VH-8); if(S.inv) strip('← → SWAPPED',VW/2,84,fs(15),C.flip,'#fff'); }
-  if(introT<130&&!S.won&&!S.dead&&!L.def.title&&mode==='play'&&!line.old){ var k=Math.min(1,introT/14), o=introT>108?(introT-108)/22:0; k=1-Math.pow(1-k,3); ctx.save(); ctx.globalAlpha=1-o; ctx.translate(0,(k-1)*120); var hh=Math.min(46,46*820/Math.max(820,wordWidth(L.def.name,46))); putWord(ctx,L.def.name,VW/2,96,hh,C.player,'center'); strip(L.def.sub,VW/2,172,fs(18)); ctx.restore(); }
+  if(introT<130&&!S.won&&!S.dead&&!L.def.title&&mode==='play'){ var k=Math.min(1,introT/14), o=introT>108?(introT-108)/22:0; k=1-Math.pow(1-k,3); ctx.save(); ctx.globalAlpha=1-o; ctx.translate(0,(k-1)*120); var hh=Math.min(46,46*820/Math.max(820,wordWidth(L.def.name,46))); putWord(ctx,L.def.name,VW/2,96,hh,C.player,'center'); strip(L.def.sub,VW/2,172,fs(18)); ctx.restore(); }
   hints(); speech();
   if(S.won) clearCard(winT,false); else for(var i=0;i<L.traps.length;i++) if(L.traps[i].type==='fakewin'&&S.tr[i].on&&S.tr[i].t<190) clearCard(S.tr[i].t-1,true);
   if(S.dead&&hitstop<=0) putWord(ctx,deathMsg,VW/2,170,Math.min(44,44*860/Math.max(860,wordWidth(deathMsg,44))),C.danger,'center',0.9+0.1*Math.min(1,(27-respawnT)/6)); }
 function strip(s,x,y,size,bg,fg){ ctx.font='800 '+size+'px '+FONT; var w=ctx.measureText(s).width+28, h=size+14; ctx.save(); ctx.translate(x,y); ctx.rotate(-0.008); ctx.fillStyle='rgba(20,5,25,.35)'; ctx.fillRect(-w/2+3,-h/2+4,w,h); ctx.fillStyle=bg||C.paper; poly(ctx,[-w/2,-h/2+2,w/2,-h/2,w/2-4,0,w/2,h/2,-w/2,h/2-1,-w/2+4,0]); ctx.fill(); text(s,0,1,size,fg||C.ink,'center',800); ctx.restore(); return w; }
 // What the Floor says, on a strip of paper under its face
 function speech(){ if(!line.msg||S.won) return; var size=fs(17), pop=Math.min(1,line.age*9), out=Math.min(1,line.t*6); ctx.font='800 '+size+'px '+FONT; var w=ctx.measureText(line.msg).width+28, lo=w/2+10, hi=VW-w/2-10; if(touchMode){ var c=padSpots(), a=(c.rx+c.r-offX)/scale+8, b=(c.jx-c.jr-offX)/scale-8; if(b-a>w){ lo=a+w/2; hi=b-w/2; } else { lo=hi=(a+b)/2; } }
-  var x=Math.max(lo,Math.min(hi,(face.w>0.3?face.x-cam.x:VW/2))), y=VH-22; if(face.w>0.3&&Math.abs(face.x-cam.x-x)<w/2-20){ var fy=face.y-cam.y+30; if(fy<y-20){ ctx.fillStyle=C.paper; poly(ctx,[face.x-cam.x-7,y-10,face.x-cam.x,fy+2,face.x-cam.x+7,y-10]); ctx.globalAlpha=out; ctx.fill(); } }
-  ctx.save(); ctx.globalAlpha=out; ctx.translate(x,y); ctx.scale(0.7+0.3*pop,0.7+0.3*pop); ctx.translate(-x,-y); strip(line.msg,x,y,size); ctx.restore(); }
+  ctx.save(); ctx.globalAlpha=out; var x=Math.max(lo,Math.min(hi,(face.w>0.3?face.x-cam.x:VW/2))), y=VH-22; if(face.w>0.3&&Math.abs(face.x-cam.x-x)<w/2-20){ var fy=face.y-cam.y+30; if(fy<y-20){ ctx.fillStyle=C.paper; poly(ctx,[face.x-cam.x-7,y-10,face.x-cam.x,fy+2,face.x-cam.x+7,y-10]); ctx.fill(); } }
+  ctx.translate(x,y); ctx.scale(0.7+0.3*pop,0.7+0.3*pop); ctx.translate(-x,-y); strip(line.msg,x,y,size); ctx.restore(); }
 function hints(){ if(mode!=='play'||S.dead||S.won) return; var px=S.p.x+PW/2-cam.x, py=S.p.y-cam.y, b=Math.sin(now*6)*4, kind='';
   if((custom?custom.kind==='friend':lvIdx===0)&&!anyInput&&now>0.9) kind='go'; else if(!jumped&&!custom&&lvIdx===1&&introT>60) kind='jump'; if(!kind) return;
   if(kind==='go'){ if(touchMode){ strip('Hold  ▶  to walk',Math.max(150,px+70),py+92,fs(17)); } else { keycap(px+30+b,py-10,'→'); strip('walk',px+106+b,py+8,fs(16)); } }
@@ -1302,9 +1320,9 @@ var EDA='.#^FCHXS*PDR', EDL='abcdefghijkl';
 function edEncode(g){ var flat=''; for(var y=0;y<MH;y++) for(var x=0;x<MW;x++) flat+=EDL[EDA.indexOf(g[y][x])];
   var out='', i=0; while(i<flat.length){ var c=flat[i], n=1; while(i+n<flat.length&&flat[i+n]===c) n++; out+=c+(n>1?n:''); i+=n; } return '1'+out; }
 function edDecode(code){ try{ if(!code||code[0]!=='1') return null; var flat='', i=1;
-  while(i<code.length){ var c=code[i++], k=EDL.indexOf(c); if(k<0) return null; var m=/^\d+/.exec(code.slice(i)), n=m?+m[0]:1; if(m) i+=m[0].length; if(n>MW*MH) return null; for(var j=0;j<n;j++) flat+=EDA[k]; }
+  while(i<code.length){ var c=code[i++], k=EDL.indexOf(c); if(k<0) return null; var m=/^\d+/.exec(code.slice(i)), n=m?+m[0]:1; if(m) i+=m[0].length; if(flat.length+n>MW*MH) return null; for(var j=0;j<n;j++) flat+=EDA[k]; }
   if(flat.length!==MW*MH) return null; var g=[]; for(var y=0;y<MH;y++) g.push(flat.slice(y*MW,y*MW+MW).split(''));
-  var cnt=function(ch){ return flat.split(ch).length-1; }; if(cnt('P')!==1||cnt('D')!==1||cnt('R')>1) return null; return g; }catch(e){ return null; } }
+  var cnt=function(ch){ return flat.split(ch).length-1; }; if(cnt('P')!==1||cnt('D')!==1||cnt('R')>1||!edLimits(g)) return null; return g; }catch(e){ return null; } }
 function edComps(g,ch){ var seen={}, out=[]; for(var y=0;y<MH;y++) for(var x=0;x<MW;x++){ if(g[y][x]!==ch||seen[x+','+y]) continue;
   var st=[[x,y]], cells=[]; seen[x+','+y]=1; while(st.length){ var q=st.pop(); cells.push(q); [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){ var nx=q[0]+d[0], ny=q[1]+d[1];
     if(nx>=0&&nx<MW&&ny>=0&&ny<MH&&g[ny][nx]===ch&&!seen[nx+','+ny]){ seen[nx+','+ny]=1; st.push([nx,ny]); } }); } out.push(cells); } return out; }
@@ -1327,7 +1345,7 @@ function edDef(g,name,sub){ var fill=[], traps=[], letters='abcdefghijklmnopqrst
 function edPreview(){ freshLevel(compile(edDef(ED.g,'Your level',''))); squash={x:1,y:1}; }
 function makerWorld(){ if(world!==1){ clearArt(); applyWorld(1); } }
 function openEditor(){ var g=save.draft?edDecode(save.draft):null; ED.g=g||edBlank(); ED.verified=save.draftOk||''; custom=null; makerWorld();
-  SDK.stop(); mode='edit'; focusIdx=0; keys={l:false,r:false,j:false,t:false}; pointers={}; touchZones(); edPreview(); applyAudio();
+  SDK.stop(); mode='edit'; focusIdx=0; letGo(); edPreview(); applyAudio();
   if(!save.editorSeen){ save.editorSeen=true; persist(); showToast('Build a trap level, beat it, then send it to a friend.'); } }
 function closeEditor(){ startTrans(function(){ custom=null; loadLevel(lvIdx); mode='play'; applyAudio(); }); }
 function edSave(){ save.draft=edEncode(ED.g); persist(); }
@@ -1439,14 +1457,26 @@ var frameDt=0, slow=0;
 function animate(dt){ now+=dt; frameDt=dt; var e=1-Math.exp(-dt*13), i; squash.x+=(1-squash.x)*e; squash.y+=(1-squash.y)*e; blinkT-=dt; if(blinkT<0) blinkT=2+Math.random()*3; if(fearT>0) fearT-=dt; if(flash>0) flash=Math.max(0,flash-dt*2.4); if(shake>0) shake=Math.max(0,shake-dt*34); if(flipFlash>0) flipFlash-=dt; introA+=dt; openA+=dt;
   for(i in springAnim) if(springAnim[i]>0) springAnim[i]=Math.max(0,springAnim[i]-dt*2.2); for(i=trail.length-1;i>=0;i--){ trail[i].a-=dt/0.16; if(trail[i].a<=0) trail.splice(i,1); }
   if(corpse){ corpse.vy+=1500*dt; corpse.x+=corpse.vx*dt; corpse.y+=corpse.vy*dt; corpse.r+=corpse.vr*dt; } runLine(dt); updateParts(dt); moveCam(dt); if(toast.t>0&&!toastWaits()) toast.t-=dt; }
-// Too slow for this device? Draw fewer pixels. Steps down only, never flips back and forth.
-function watchSpeed(raw){ if(document.hidden||raw>0.25) return; slow=slow*0.985+(raw>0.0215?1:0)*0.015; if(slow>0.6&&quality>1&&now>4){ quality=quality>1.5?1.5:1; slow=0; resize(); } }
+// Too slow for this device? Try fewer pixels, and keep that only if it really makes the game faster. Some screens are
+// simply held at 30 frames a second (a phone saving power): there fewer pixels only blur the picture, so it goes back.
+// The change waits for a death, a curtain or a menu, because everything has to be painted again.
+var pace=1/60, trial=null, nextQ=0, settled=false; // trial: the sharpness and speed to compare with
+function lessSharp(){ return DPR>1.5?1.5:DPR>1?1:0; }
+function watchSpeed(raw){ if(document.hidden||raw>0.25||SDK.inAd) return;
+  slow=slow*0.985+(raw>0.0215?1:0)*0.015; pace+=(raw-pace)*0.015;
+  if(nextQ){ if(mode!=='play'||S.dead||trans){ quality=nextQ; nextQ=0; slow=0; if(trial) trial.t=trial.n=trial.sum=0; resize(); } return; }
+  if(!trial){ if(slow>0.6&&!settled&&now>4&&lessSharp()){ trial={from:quality,pace:pace}; nextQ=lessSharp(); } return; }
+  trial.t+=raw; if(trial.t>0.5){ trial.n++; trial.sum+=raw; } if(trial.t<3) return;
+  if(trial.sum/trial.n<trial.pace*0.85){ trial=null; slow=0; }
+  else if(lessSharp()) nextQ=lessSharp();
+  else { nextQ=trial.from; trial=null; settled=true; } }
 function frame(ts){
   var raw=last?(ts-last)/1000:0, dt=Math.min(0.1,raw); last=ts; watchSpeed(raw);
-  var blocked=portraitBlocked();
-  if(blocked){ if(SDK.playing) SDK.stop(); keys={l:false,r:false,j:false,t:false}; pointers={}; touchZones(); }
+  var blocked=portraitBlocked(); if(!blocked){ pollPad(); if(unpainted) paintAhead(); }
+  if(blocked){ if(SDK.playing) SDK.stop(); letGo(); }
   else if(mode==='play'&&started&&!SDK.playing&&!SDK.inAd&&!S.won&&!document.hidden) SDK.start();
-  if(mode==='play'&&!document.hidden&&!blocked){ acc+=dt; var n=0; while(acc>=DT&&n<6&&mode==='play'){ tick(); acc-=DT; n++; } if(n>=6) acc=0; }
+  if(SDK.inAd) acc=0;
+  else if(mode==='play'&&!document.hidden&&!blocked){ acc+=dt; var n=0; while(acc>=DT&&n<6&&mode==='play'&&!SDK.inAd){ tick(); acc-=DT; n++; } if(n>=6) acc=0; }
   else { acc=0; transAcc+=dt; while(transAcc>=DT){ transAcc-=DT; runTrans(); } }
   animate(mode==='pause'?Math.min(dt,0.001):dt); render(mode==='play'?Math.min(1,acc/DT):1);
   requestAnimationFrame(frame);

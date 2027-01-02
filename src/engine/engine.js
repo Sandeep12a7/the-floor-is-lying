@@ -189,7 +189,7 @@ function step(L,s,inp){
   for(var sp=0;sp<L.springs.length;sp++){ var S=L.springs[sp]; if(p.vy>=0&&ov(pr,{x:S.x*T+3,y:S.y*T+18,w:24,h:12})){ p.vy=-PH.spring; p.g=false; p.co=0; p.jc=false; s.ev.push({k:'spring',i:sp}); } }
   for(var ci=0;ci<L.cps.length;ci++) if(ci+1>s.cp&&ov(pr,{x:L.cps[ci].tx*T,y:L.cps[ci].ty*T-30,w:30,h:60})){ s.cp=ci+1; s.ev.push({k:'cp',i:ci}); }
   // hazards
-  if(p.y>L.h*T+40||p.y<-80){ kill(s,'fall'); return s; }
+  if(p.y>L.h*T+40||s.gs<0&&p.y<-80){ kill(s,'fall'); return s; }
   var hb={x:p.x+2,y:p.y+2,w:PW-4,h:PHT-3};
   if(hitsSpikes(L,s,hb)){ kill(s,'spike'); return s; }
   for(var si=0;si<L.traps.length;si++){ var ht=L.traps[si], hs=s.tr[si], ty=ht.type;

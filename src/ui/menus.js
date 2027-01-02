@@ -10,7 +10,7 @@ function menuKey(code){ var nav=buttons.filter(function(b){return b.nav;}); if(!
 // Returning players get a menu on the opening stage. New players are already playing.
 function openTitle(){ mode='title'; focusIdx=0; lvIdx=save.at; }
 function playLevel(i){ startTrans(function(){ loadLevel(i); save.at=i; persist(); mode='play'; if(started) SDK.start(); applyAudio(); }); }
-function openPause(){ if(mode!=='play') return; mode='pause'; focusIdx=0; SDK.stop(); applyAudio(); keys={l:false,r:false,j:false,t:false}; pointers={}; touchZones(); }
+function openPause(){ if(mode!=='play'||SDK.inAd) return; mode='pause'; focusIdx=0; SDK.stop(); applyAudio(); letGo(); }
 var levelsReturn='pause';
 function openLevels(from){ levelsReturn=from; mode='levels'; focusIdx=0; }
 function closeLevels(){ mode=(levelsReturn==='end'&&!resultSnap)?'pause':levelsReturn; focusIdx=0; }

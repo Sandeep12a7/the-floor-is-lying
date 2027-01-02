@@ -26,14 +26,26 @@ var frameDt=0, slow=0;
 function animate(dt){ now+=dt; frameDt=dt; var e=1-Math.exp(-dt*13), i; squash.x+=(1-squash.x)*e; squash.y+=(1-squash.y)*e; blinkT-=dt; if(blinkT<0) blinkT=2+Math.random()*3; if(fearT>0) fearT-=dt; if(flash>0) flash=Math.max(0,flash-dt*2.4); if(shake>0) shake=Math.max(0,shake-dt*34); if(flipFlash>0) flipFlash-=dt; introA+=dt; openA+=dt;
   for(i in springAnim) if(springAnim[i]>0) springAnim[i]=Math.max(0,springAnim[i]-dt*2.2); for(i=trail.length-1;i>=0;i--){ trail[i].a-=dt/0.16; if(trail[i].a<=0) trail.splice(i,1); }
   if(corpse){ corpse.vy+=1500*dt; corpse.x+=corpse.vx*dt; corpse.y+=corpse.vy*dt; corpse.r+=corpse.vr*dt; } runLine(dt); updateParts(dt); moveCam(dt); if(toast.t>0&&!toastWaits()) toast.t-=dt; }
-// Too slow for this device? Draw fewer pixels. Steps down only, never flips back and forth.
-function watchSpeed(raw){ if(document.hidden||raw>0.25) return; slow=slow*0.985+(raw>0.0215?1:0)*0.015; if(slow>0.6&&quality>1&&now>4){ quality=quality>1.5?1.5:1; slow=0; resize(); } }
+// Too slow for this device? Try fewer pixels, and keep that only if it really makes the game faster. Some screens are
+// simply held at 30 frames a second (a phone saving power): there fewer pixels only blur the picture, so it goes back.
+// The change waits for a death, a curtain or a menu, because everything has to be painted again.
+var pace=1/60, trial=null, nextQ=0, settled=false; // trial: the sharpness and speed to compare with
+function lessSharp(){ return DPR>1.5?1.5:DPR>1?1:0; }
+function watchSpeed(raw){ if(document.hidden||raw>0.25||SDK.inAd) return;
+  slow=slow*0.985+(raw>0.0215?1:0)*0.015; pace+=(raw-pace)*0.015;
+  if(nextQ){ if(mode!=='play'||S.dead||trans){ quality=nextQ; nextQ=0; slow=0; if(trial) trial.t=trial.n=trial.sum=0; resize(); } return; }
+  if(!trial){ if(slow>0.6&&!settled&&now>4&&lessSharp()){ trial={from:quality,pace:pace}; nextQ=lessSharp(); } return; }
+  trial.t+=raw; if(trial.t>0.5){ trial.n++; trial.sum+=raw; } if(trial.t<3) return;
+  if(trial.sum/trial.n<trial.pace*0.85){ trial=null; slow=0; }
+  else if(lessSharp()) nextQ=lessSharp();
+  else { nextQ=trial.from; trial=null; settled=true; } }
 function frame(ts){
   var raw=last?(ts-last)/1000:0, dt=Math.min(0.1,raw); last=ts; watchSpeed(raw);
-  var blocked=portraitBlocked();
-  if(blocked){ if(SDK.playing) SDK.stop(); keys={l:false,r:false,j:false,t:false}; pointers={}; touchZones(); }
+  var blocked=portraitBlocked(); if(!blocked){ pollPad(); if(unpainted) paintAhead(); }
+  if(blocked){ if(SDK.playing) SDK.stop(); letGo(); }
   else if(mode==='play'&&started&&!SDK.playing&&!SDK.inAd&&!S.won&&!document.hidden) SDK.start();
-  if(mode==='play'&&!document.hidden&&!blocked){ acc+=dt; var n=0; while(acc>=DT&&n<6&&mode==='play'){ tick(); acc-=DT; n++; } if(n>=6) acc=0; }
+  if(SDK.inAd) acc=0;
+  else if(mode==='play'&&!document.hidden&&!blocked){ acc+=dt; var n=0; while(acc>=DT&&n<6&&mode==='play'&&!SDK.inAd){ tick(); acc-=DT; n++; } if(n>=6) acc=0; }
   else { acc=0; transAcc+=dt; while(transAcc>=DT){ transAcc-=DT; runTrans(); } }
   animate(mode==='pause'?Math.min(dt,0.001):dt); render(mode==='play'?Math.min(1,acc/DT):1);
   requestAnimationFrame(frame);

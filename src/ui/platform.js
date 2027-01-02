@@ -17,8 +17,9 @@ var SDK={playing:false,ready:false,kind:'',
   stop:function(){ if(!this.playing) return; this.playing=false; if(!this.ready) return; try{ if(this.kind==='poki') window.PokiSDK.gameplayStop();
     else if(this.kind==='cg') window.CrazyGames.SDK.game.gameplayStop(); }catch(e){} },
   // Ad break at a natural pause (between levels). done() always runs exactly once, ad or no ad.
+  // While inAd is set the game stands still and ignores every key, tap and gamepad.
   adBreak:function(done){ var self=this, finished=false; function fin(){ if(finished) return; finished=true; self.inAd=false; adMuted(false); done(); }
-    if(!this.ready){ fin(); return; } this.inAd=true; this.stop();
+    if(!this.ready){ fin(); return; } this.inAd=true; this.stop(); letGo();
     try{ if(this.kind==='poki'){ window.PokiSDK.commercialBreak(function(){ adMuted(true); }).then(fin,fin); setTimeout(fin,45000); return; }
       if(this.kind==='cg'){ window.CrazyGames.SDK.ad.requestAd('midgame',{adStarted:function(){ adMuted(true); },adFinished:fin,adError:fin}); setTimeout(fin,45000); return; } }catch(e){}
     fin(); }};
