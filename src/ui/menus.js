@@ -7,13 +7,17 @@ function menuKey(code){ var nav=buttons.filter(function(b){return b.nav;}); if(!
   else if(code==='Enter'||code==='Space'){ SFX.click(); nav[focusIdx%nav.length].fn(); }
   else if((code==='Escape'||code==='KeyP')&&mode==='pause') resume();
   else if(code==='Escape'&&mode==='levels') closeLevels(); }
-function openPause(){ if(mode!=='play') return; mode='pause'; focusIdx=0; SDK.stop(); applyAudio(); keys={l:false,r:false,j:false,t:false}; pointers={}; touchZones(); }
+// Returning players get a menu on the opening stage. New players are already playing.
+function openTitle(){ mode='title'; focusIdx=0; lvIdx=save.at; }
+function playLevel(i){ startTrans(function(){ loadLevel(i); save.at=i; persist(); mode='play'; if(started) SDK.start(); applyAudio(); }); }
+function openPause(){ if(mode!=='play'||SDK.inAd) return; mode='pause'; focusIdx=0; SDK.stop(); applyAudio(); letGo(); }
 var levelsReturn='pause';
-function openLevels(from){ levelsReturn=from==='end'?'end':'pause'; mode='levels'; focusIdx=0; }
-function closeLevels(){ mode=(levelsReturn==='end'&&resultSnap)?'end':'pause'; focusIdx=0; }
+function openLevels(from){ levelsReturn=from; mode='levels'; focusIdx=0; }
+function closeLevels(){ mode=(levelsReturn==='end'&&!resultSnap)?'pause':levelsReturn; focusIdx=0; }
 function resume(){ mode='play'; applyAudio(); if(started) SDK.start(); }
 function toggleSfx(){ save.sfx=!save.sfx; persist(); applyAudio(); }
 function toggleMusic(){ save.music=!save.music; persist(); applyAudio(); }
+function toggleCalm(){ save.calm=!calm(); persist(); }
 document.addEventListener('visibilitychange',function(){ if(document.hidden){ openPause(); if(AC) AC.suspend()['catch'](function(){}); } });
 window.addEventListener('blur',function(){ openPause(); });
 

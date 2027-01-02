@@ -22,11 +22,11 @@ const { launch, serve, DESKTOP, phone, openPage, SAVE, OUT } = require('./lib/br
     if (colours < 10) errors.push('level ' + n + ': the canvas looks blank');
   }
   await all.context().close();
-  const busy = [3, 10, 14, 18, 23];
+  const busy = [4, 9, 13, 17, 23];
   for (let w = 0; w < 5; w++) { await photo('world' + (w + 1) + '-desktop', DESKTOP, '?level=' + busy[w], null, 2700); await photo('world' + (w + 1) + '-phone', phone(844, 390), '?level=' + busy[w], null, 2700); }
   await photo('start-desktop', DESKTOP, ''); await photo('start-phone', phone(844, 390), '');
   await photo('portrait', phone(390, 844), ''); await photo('short-phone', phone(844, 330), ''); await photo('small-phone', phone(667, 375), '');
-  await photo('returning-player', DESKTOP, '', { unlocked: 8, stars: { 0: 3 }, best: { 0: 0 }, totalDeaths: 12 });
+  await photo('returning-player', DESKTOP, '', { v: 3, unlocked: 8, stars: { 0: 3 }, best: { 0: 0 }, totalDeaths: 12 });
   await photo('with-portal-sdk', DESKTOP, '?mocksdk'); await photo('result', DESKTOP, '?result=12'); await photo('maker', DESKTOP, '?edit');
   await browser.close(); srv.close();
   errors.forEach((e) => console.error('FAIL: ' + e));

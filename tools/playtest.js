@@ -6,16 +6,12 @@
 const fs = require('fs');
 const path = require('path');
 const { launch, serve, DESKTOP, phone, openPage, readSave, OUT } = require('./lib/browser');
-const JUMP_AT = { 1: [[10.6, 11.4]], 2: [[7.9, 8.7], [15.6, 16.5], [22.4, 23.3]], 3: [[11.2, 12.2], [22.3, 23.2]] };
+const JUMP_AT = { 1: [], 2: [[13.4, 14.4], [23.4, 24.4], [36.4, 37.4], [49.2, 50.3]], 3: [[13, 14.3], [20.2, 21.4]] };
 const KEY = { l: 'ArrowLeft', r: 'ArrowRight', j: 'Space' };
 const FINGER = { l: { x: 45, y: 330, id: 3 }, r: { x: 150, y: 330, id: 1 }, j: { x: 790, y: 330, id: 2 } };
 
 function decide(o, held) {
-  if (o.n === 3) { // step under each block, back off, then hop over it
-    const k = o.x < 17 ? 0 : 1;
-    if (o.tr[k] === 1) return 'l';
-    if (o.tr[k] === 0) return 'r';
-  }
+  if (o.n === 3 && o.tr[0] === 1) return 'l'; // step under the sandbag, back off, then hop over it
   if (!o.g) return held.includes('j') ? 'rj' : 'r';
   return JUMP_AT[o.n].some(([a, b]) => o.x >= a && o.x <= b) ? 'rj' : 'r';
 }

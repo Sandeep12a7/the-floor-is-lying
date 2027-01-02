@@ -13,9 +13,9 @@ const ORDER = [
   'shell/head.html',
   'engine/constants.js', 'levels/campaign.js', 'engine/engine.js', // no browser code here
   'shell/between.html',
-  'ui/palette.js', 'ui/viewport.js', 'ui/save.js', 'ui/platform.js', 'audio/audio.js',
+  'ui/palette.js', 'ui/viewport.js', 'art/paper.js', 'ui/save.js', 'ui/platform.js', 'audio/audio.js',
   'ui/state.js', 'ui/input.js', 'ui/menus.js', 'ui/share.js', 'ui/tick.js',
-  'art/render.js', 'ui/screens.js', 'maker.js', 'main.js',
+  'art/sets.js', 'art/render.js', 'ui/screens.js', 'maker.js', 'main.js',
   'shell/foot.html'
 ];
 const lf = (s) => s.replace(/\r\n/g, '\n'); // Git on Windows may check files out with CRLF

@@ -47,9 +47,9 @@ test('levels: tile past the edge fails', () => {
   const E = load();
   assert.match(problems(E, lvl(E, { w: 30 }))[0], /outside the level size/);
 });
-test('levels: start under a touch button fails (today\'s level 1)', () => {
+test('levels: start under a touch button fails (where the old level 1 started)', () => {
   const E = load();
-  assert.match(problems(E, E.LEVELS[0]).join(), /under a touch button on 844x390/);
+  assert.match(problems(E, lvl(E, { fill: FLOOR.concat([[14, 2, 2, 'P'], [14, 29, 29, 'D']]) })).join(), /under a touch button on 844x390/);
 });
 test('replay: changed physics is caught in campaign runs and shared links', () => {
   const E = load();
@@ -60,5 +60,32 @@ test('replay: changed physics is caught in campaign runs and shared links', () =
 });
 test('replay: a level without a recorded run fails', () => {
   const E = load(), runs = fx('runs.json'); delete runs[7];
-  assert.match(checkRuns(E, runs)[6].error, /no recorded run/);
+  assert.match(checkRuns(E, runs).find((r) => r.name === '7. Pick a Door').error, /no recorded run/);
+});
+test('replay: a checkpoint without a recorded run fails', () => {
+  const E = load(), runs = fx('runs.json'); delete runs['15@2'];
+  assert.match(checkRuns(E, runs).find((r) => r.name === '15. Furnace Climb from checkpoint 2').error, /no recorded run/);
+});
+test('levels: standing still at the start or at any checkpoint is never deadly for 6 seconds', () => {
+  const E = load(), idle = { l: false, r: false, j: false };
+  E.LEVELS.forEach((L, i) => { for (let cp = 0; cp <= L.cps.length; cp++) {
+    if (cp && L.traps.some((t) => t.type === 'tide' && t.rise || t.type === 'chase')) continue; // you are being chased there, on purpose
+    const s = E.newState(L, cp); for (let f = 0; f < 360; f++) E.step(L, s, idle);
+    assert.equal(s.dead, false, 'level ' + (i + 1) + ' from checkpoint ' + cp + ': ' + s.cause);
+  } });
+});
+test('the understudy still gets you when it walks into you', () => {
+  const E = load(), L = E.LEVELS[21], s = E.newState(L);
+  for (let f = 0; f < 400 && !s.dead; f++) E.step(L, s, { l: f >= 30 && f < 50, r: f < 20, j: false });
+  assert.equal(s.cause, 'echo');
+});
+test('levels: moving pieces always have a real position', () => {
+  const E = load();
+  E.LEVELS.forEach((L, i) => { const s = E.newState(L); for (let f = 0; f < 200; f++) E.step(L, s, { r: f % 50 < 30 });
+    s.tr.forEach((t, k) => assert.ok(Number.isFinite(t.ox) && Number.isFinite(t.oy), 'level ' + (i + 1) + ' trap ' + k)); });
+});
+test('level 2: the last taped plank is safe to stand on', () => {
+  const E = load(), L = E.LEVELS[1], s = E.newState(L, 1); s.p.x = 46 * 30;
+  for (let f = 0; f < 120; f++) E.step(L, s, { r: s.p.x < 48.2 * 30 });
+  assert.equal(s.dead, false); assert.equal(s.p.g, true); assert.ok(s.p.x > 47.5 * 30);
 });

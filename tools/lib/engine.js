@@ -28,8 +28,8 @@ function encodeRun(keys) {
   return out.map((x) => x[0] + x[1]).join(' ');
 }
 // Play inputs and fingerprint every step, so any change in movement is noticed.
-function play(E, L, inputs) {
-  const s = E.newState(L), h = crypto.createHash('sha256');
+function play(E, L, inputs, cp) {
+  const s = E.newState(L, cp), h = crypto.createHash('sha256');
   for (const inp of inputs) {
     if (s.dead || s.won) break;
     E.step(L, s, inp);
