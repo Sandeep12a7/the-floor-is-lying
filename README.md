@@ -40,7 +40,7 @@ Open it from the pause menu or the result screen, or go straight to `?edit`. Cli
 
 ## Run it locally
 
-It's one `index.html` plus a few icons. No build step, no dependencies. Serve the folder with anything:
+The game ships as one `index.html` plus a few icons, with no dependencies. Its source is in `src/`; after changing it, run `node tools/build.js` to rebuild `index.html`. Serve the folder with anything:
 
 ```bash
 python -m http.server 8000
