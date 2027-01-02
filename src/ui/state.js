@@ -14,7 +14,9 @@ function parOf(){ return (L.def.par||20)*60; }
 // Start the current level (L) from a checkpoint, or from the beginning.
 function placeHero(cp){ S=newState(L,cp); prevP={x:S.p.x,y:S.p.y}; firedAt={}; springAnim={}; squash={x:0.6,y:1.35}; trail=[]; corpse=null; S.tr.forEach(function(st){ st.px=st.ox; st.py=st.oy; }); if(L.def.scene) sceneNow(); snapCam(); }
 function freshLevel(level){ L=level; art.chunks={}; art.groups={}; deaths=0; frames=0; parts=[]; respawnT=0; winT=0; introT=0; introA=0; stuck=0; said={}; line={msg:'',t:0,q:[]}; face.w=0; face.mood='idle'; shake=0; flash=0; placeHero(0); }
-function loadLevel(i){ var scene=L&&L.def.scene; lvIdx=i; if(scene||world!==worldOf(i)) clearArt(); applyWorld(worldOf(i)); freshLevel(LEVELS[i]); }
+function loadLevel(i){ var scene=L&&L.def.scene; lvIdx=i; if(scene||world!==worldOf(i)) clearArt(); applyWorld(worldOf(i)); freshLevel(LEVELS[i]); paintAhead(); }
+// Paint the whole level while the curtain is shut, so nothing has to be painted in the middle of a jump.
+function paintAhead(){ var w=world, list=L.def.scene?[0,1,2,3]:[w]; list.forEach(function(k){ applyWorld(k); buildSet(); if(k===1) [0,1,2].forEach(waveStrip); for(var cy=0;cy*SH<L.h;cy++) for(var cx=0;cx*SW<L.w;cx++) chunk(cx,cy); for(var c in L.groups) if(L.groups[c].solids.length) groupSprite(c,L.traps[L.groups[c].trap]); }); applyWorld(w); buildSet(); L.traps.forEach(function(t){ if(t.type==='chase') (t.skin==='wave'?waveSprite:t.skin==='rug'?rugSprite:bossSprite)(); }); }
 function respawn(){ placeHero(S.cp); puff(S.p.x+PW/2,S.p.y+PHT,8,P.lipHi); }
 function restartLevel(){ freshLevel(L); }
 // Scene Change repaints the whole stage while you stand on it.

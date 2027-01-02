@@ -1,9 +1,14 @@
 // ---------- paper: everything is cut out, lit from the top left, and drawn once ----------
 var art={layers:null,chunks:{},groups:{},sprites:{},sets:{}};
-function clearArt(){ art.layers=null; art.chunks={}; art.groups={}; art.sprites={}; art.sets={}; }
-function makeCanvas(w,h,res,draw){ var c=document.createElement('canvas'); c.width=Math.max(1,Math.ceil(w*res)); c.height=Math.max(1,Math.ceil(h*res)); var g=c.getContext('2d'); g.setTransform(res,0,0,res,0,0); draw(g,res); c.lw=w; c.lh=h; return c; }
-function put(g,c,x,y){ g.drawImage(c,x,y,c.lw,c.lh); }
-function sprite(id,w,h,draw){ return art.sprites[id]||(art.sprites[id]=makeCanvas(w,h,RES,draw)); }
+function clearArt(){ art.hud=null; art.dark=null; art.layers=null; art.chunks={}; art.groups={}; art.sprites={}; art.sets={}; }
+function px(n){ return Math.max(1,Math.ceil(n-1e-6)); }
+function makeCanvas(w,h,res,draw,opaque){ var c=document.createElement('canvas'); c.width=px(w*res); c.height=px(h*res); var g=c.getContext('2d',{alpha:!opaque}); g.setTransform(res,0,0,res,0,0); draw(g,res); c.lw=w; c.lh=h; c.pw=c.width/res; c.ph=c.height/res; return c; }
+function put(g,c,x,y){ g.drawImage(c,x,y,c.pw,c.ph); }
+// For things that stand still: put them on whole screen pixels, so they are copied too.
+function putStill(g,c,x,y){ put(g,c,Math.round(x*PX)/PX,Math.round(y*PX)/PX); }
+// Copy a screen-sized picture to screen pixel x,y. To show only part of one, clip and copy it whole: copying a part is twice as slow. Call screenT() or worldT() before drawing anything else.
+function blit(g,c,x,y){ g.setTransform(1,0,0,1,0,0); g.drawImage(c,x,y); }
+function sprite(id,w,h,draw,res){ return art.sprites[id]||(art.sprites[id]=makeCanvas(w,h,res||RES,draw)); }
 function seeded(n){ var s=(n*7919+13)%2147483647; return function(){ s=s*16807%2147483647; return s/2147483647; }; }
 function rr(g,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
 function poly(g,a){ g.beginPath(); for(var i=0;i<a.length;i+=2) g.lineTo(a[i],a[i+1]); g.closePath(); }

@@ -46,6 +46,7 @@ node tools/build.js --check        # index.html matches src/
 node tools/check-levels.js         # fairness and layout rules for levels marked rebuilt:true
 node tools/replay.js               # all 25 levels can be beaten from every checkpoint, old shared links move the same
 node --test tools/checks.test.js   # the checks above fail when they should
+node --test tools/frames.test.js   # phones copy big pictures pixel for pixel, and nothing big is built mid-play (no browser)
 node tools/playtest.js             # clears levels 1-3 with real keys and touches
 node tools/flows.js                # old saves, checkpoints, friend links, maker, with real keys
 node tools/shots.js                # opens all 25 levels, takes screenshots to look at

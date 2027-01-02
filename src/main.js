@@ -1,20 +1,22 @@
 // ---------- frame ----------
 var acc=0,last=0;
-function screenT(){ ctx.setTransform(DPR*scale,0,0,DPR*scale,DPR*offX,DPR*offY); }
-function drawWorld(alpha){ var g=ctx, sx=0, sy=0, k=DPR*scale; if(shake>0){ sx=(Math.random()-0.5)*shake; sy=(Math.random()-0.5)*shake; }
-  var ox=Math.round(cam.x*k)/k, oy=Math.round(cam.y*k)/k, rx=cam.x, ry=cam.y; cam.x=ox; cam.y=oy;
-  drawBackdrop(g,ox,oy,now);
-  g.setTransform(k,0,0,k,DPR*offX+(sx-ox)*k,DPR*offY+(sy-oy)*k);
-  drawPit(g); drawChunks(g); if(L.def.title) drawTitle(g); drawProps(g); drawFace(g,frameDt); drawGroups(g,alpha); drawSprings(g); drawDoor(g); drawCreatures(g,alpha); drawPlayer(g,alpha); drawHides(g); drawLiquids(g); drawCorpse(g); drawParts(g);
+function screenT(){ ctx.setTransform(PX,0,0,PX,stX,stY); }
+function worldT(){ ctx.setTransform(PX,0,0,PX,orgX,orgY); }
+function drawWorld(alpha){ var g=ctx, sx=0, sy=0, k=PX; if(shake>0){ sx=(Math.random()-0.5)*shake; sy=(Math.random()-0.5)*shake; }
+  var ox=Math.round(cam.x*k)/k, oy=Math.round(cam.y*k)/k, rx=cam.x, ry=cam.y; cam.x=ox; cam.y=oy; orgX=stX+Math.round(sx*k)-Math.round(rx*k); orgY=stY+Math.round(sy*k)-Math.round(ry*k);
+  var low=shake>0?stY+stH:groundLine(); g.save(); g.setTransform(1,0,0,1,0,0); g.beginPath(); g.rect(stX,stY,stW,low-stY); g.clip(); screenT(); drawBackdrop(g,ox,oy,now); g.restore();
+  worldT();
+  drawChunks(g); if(L.def.title) drawTitle(g); drawProps(g); drawFace(g,frameDt); drawGroups(g,alpha); drawSprings(g); drawDoor(g); drawCreatures(g,alpha); drawPlayer(g,alpha); drawHides(g); drawLiquids(g); drawCorpse(g); drawParts(g);
   drawDark(g); if(mode==='edit') drawEditMarks(g); cam.x=rx; cam.y=ry;
-  screenT(); g.drawImage(art.layers.vig,0,0,VW,VH); if(flash>0){ g.fillStyle='rgba(255,246,230,'+(flash*0.7).toFixed(3)+')'; g.fillRect(0,0,VW,VH); } }
+  screenT(); full(g,art.layers.vig); if(flash>0){ g.fillStyle='rgba(255,246,230,'+(flash*0.7).toFixed(3)+')'; g.fillRect(0,0,VW,VH); } }
 function render(alpha){
-  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle='#14091c'; ctx.fillRect(0,0,W,H);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
   if(portraitBlocked()){ buttons=[]; drawRotate(); return; }
-  ctx.save(); ctx.beginPath(); ctx.rect(offX,offY,VW*scale,VH*scale); ctx.clip(); screenT();
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.beginPath(); ctx.rect(stX,stY,stW,stH); ctx.clip(); screenT();
   buttons=[];
   if(mode==='end'){ drawEnd(); }
-  else { drawWorld(alpha); screenT();
+  else { var bar=mode==='play'||mode==='pause'||mode==='friendEnd'; // the top bar hides the first 44 rows
+    if(bar){ ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.beginPath(); ctx.rect(stX,stY+Math.floor(44*PX),stW,stH); ctx.clip(); } drawWorld(alpha); if(bar) ctx.restore(); screenT();
     if(mode==='play') drawHUD(); else if(mode==='edit') drawEditor(); else if(mode==='title') drawMenu(); else { if(mode==='pause'||mode==='friendEnd'){ drawHUD(); buttons=[]; } if(mode==='pause') drawPause(); else if(mode==='levels') drawLevels(); else if(mode==='friendEnd') drawFriendEnd(); } }
   lastNavCount=Math.max(1,buttons.filter(function(q){return q.nav;}).length);
   drawToast(); ctx.restore(); ctx.setTransform(DPR,0,0,DPR,0,0); drawWings(ctx); drawCurtain(ctx); drawTouch();
