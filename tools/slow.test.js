@@ -47,6 +47,21 @@ test('turning the phone in the middle of a try goes back to full sharpness', () 
   const G = openGame({ query: '?level=2' }); for (let i = 0; i < 90 && at(G) === 2; i++) runScreen(G, 0.3, () => 50);
   assert.equal(at(G), 1.5); G.resize(740, 360); assert.equal(at(G), 2);
 });
+// Plays on a phone that had one slow patch, and turns it once at the moment `when` picks.
+function turnDuringRetry(when, later) {
+  const G = openGame({ query: '?level=2' }); let turned = false;
+  runScreen(G, 6, () => 16.7); runScreen(G, 5, () => 40); runScreen(G, 3, () => 16.7); assert.equal(at(G), 1.5, 'this test needs a blurred phone');
+  for (let i = 0; i < 1500 && !turned; i++) { runScreen(G, 0.1, later); if (G.peek(when)) { G.resize(740, 360); turned = true; } }
+  assert.ok(turned, 'the moment never came'); return G;
+}
+for (const [name, when] of [['waiting to start', 'trial&&trial.up&&trial.next'], ['being measured', 'trial&&trial.up&&!trial.next']]) test('turning the phone while the second chance is ' + name + ' does not use it up', () => {
+  const G = turnDuringRetry(when, () => 16.7); runScreen(G, 60, () => 16.7); assert.equal(at(G), 2);
+});
+test('turning the phone after the second chance failed does not give a third', () => {
+  const slow = (px) => 6 + px * 11, G = turnDuringRetry('trial&&trial.up&&trial.last', slow); let ups = 0;
+  for (let i = 0; i < 400; i++) { const was = at(G); runScreen(G, 0.3, slow); if (at(G) > was) ups++; }
+  assert.deepEqual([ups, at(G) < 2], [0, true]);
+});
 test('a slow computer with a plain screen is not repainted for nothing', () => {
   const G = openGame({ query: '?level=2', dpr: 1, touch: false }); G.frames(5); G.peek('art.sets.mark=1');
   runScreen(G, 30, () => 50); assert.equal(G.peek('art.sets.mark'), 1);

@@ -47,14 +47,17 @@ function watchSpeed(raw){ if(document.hidden||raw>0.25||SDK.inAd||now<4) return;
   else if(lessSharp()) trial.next=lessSharp();
   else { hopeless=true; trial.next=trial.from; trial.last=true; } }
 // A new window size is painted from scratch anyway, and what was measured before it says nothing about it.
-window.addEventListener('resize',function(){ if(trial) quality=trial.from; trial=null; newWin(); resize(); });
+// A second chance that it cut short still counts as unused.
+window.addEventListener('resize',function(){ if(trial){ quality=trial.from; if(trial.up&&!trial.last) rechecked=false; } trial=null; newWin(); resize(); });
+// Is the level's own clock running?
+function levelRuns(){ return mode==='play'&&!document.hidden&&!SDK.inAd&&!portraitBlocked(); }
 function frame(ts){
   var raw=last?(ts-last)/1000:0, dt=Math.min(0.1,raw); last=ts; watchSpeed(raw);
   var blocked=portraitBlocked(); if(!blocked){ pollPad(); if(unpainted) paintAhead(); }
   if(blocked){ if(SDK.playing) SDK.stop(); letGo(); }
   else if(mode==='play'&&started&&!SDK.playing&&!SDK.inAd&&!S.won&&!document.hidden) SDK.start();
   if(SDK.inAd) acc=0;
-  else if(mode==='play'&&!document.hidden&&!blocked){ acc+=dt; var n=0; while(acc>=DT&&n<6&&mode==='play'&&!SDK.inAd){ tick(); acc-=DT; n++; } if(n>=6) acc=0; }
+  else if(levelRuns()){ acc+=dt; var n=0; while(acc>=DT&&n<6&&mode==='play'&&!SDK.inAd){ tick(); acc-=DT; n++; } if(n>=6) acc=0; }
   else { acc=0; transAcc+=dt; while(transAcc>=DT){ transAcc-=DT; runTrans(); } }
   animate(mode==='pause'?Math.min(dt,0.001):dt); render(mode==='play'?Math.min(1,acc/DT):1);
   requestAnimationFrame(frame);

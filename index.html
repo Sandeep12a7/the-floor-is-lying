@@ -461,7 +461,7 @@ function calm(){ return save.calm===null?!!(mqCalm&&mqCalm.matches):save.calm; }
 // CrazyGames v3: init, loadingStop, gameplayStart/Stop, midgame ad between levels, site mute setting.
 // Every call is guarded: if no SDK loads (or it fails), the game plays normally and ad breaks are skipped.
 var forcedMute=false;
-var SDK={playing:false,ready:false,kind:'',
+var SDK={playing:false,ready:false,kind:'',inAd:false,away:false,holds:0,shows:0,
   init:function(){ var self=this; try{
     if(window.PokiSDK){ self.kind='poki'; window.PokiSDK.init().then(function(){ self.ready=true; try{ window.PokiSDK.gameLoadingFinished(); }catch(e){} if(self.playing){ self.playing=false; self.start(); } })['catch'](function(){ self.ready=true; }); }
     else if(window.CrazyGames&&window.CrazyGames.SDK){ var CG=window.CrazyGames.SDK; self.kind='cg';
@@ -477,15 +477,20 @@ var SDK={playing:false,ready:false,kind:'',
   // Ad break at a natural pause (between levels). done() always runs exactly once, ad or no ad.
   // While inAd is set the game stands still and ignores every key, tap and gamepad.
   // The portal has 45 seconds to start the ad and 3 minutes to finish it. One that starts later still stops the game.
-  adBreak:function(done){ var self=this, over=false, limit=0;
-    function end(){ clearTimeout(limit); self.inAd=false; adMuted(false); if(over) return; over=true; done(); }
-    function hold(ms){ self.inAd=true; self.stop(); letGo(); clearTimeout(limit); limit=setTimeout(end,ms); }
-    function began(){ hold(180000); adMuted(true); }
-    if(!this.ready){ end(); return; } hold(45000);
+  // So a late one can overlap the next break: the game goes on when no break holds it, with sound when no ad is showing.
+  // away: nobody was looking when the last break ended. A page that had no focus before the break (a gamepad player) does not count.
+  adBreak:function(done){ var self=this, over=false, limit=0, held=0, shown=0, focus=false;
+    function set(h,s){ self.holds+=h-held; self.shows+=s-shown; held=h; shown=s; self.inAd=self.holds>0; adMuted(self.shows>0); }
+    function end(){ if(over&&!held) return; clearTimeout(limit); set(0,0); self.away=document.hidden||focus&&!touchMode&&!hasFocus();
+      if(!over){ over=true; done(); } else if(self.away) openPause(); }
+    function hold(ms,s){ if(!held) focus=hasFocus(); set(1,s); self.stop(); letGo(); clearTimeout(limit); limit=setTimeout(end,ms); }
+    function began(){ hold(180000,1); }
+    if(!this.ready){ end(); return; } hold(45000,0);
     try{ if(this.kind==='poki'){ window.PokiSDK.commercialBreak(began).then(end,end); return; }
       if(this.kind==='cg'){ window.CrazyGames.SDK.ad.requestAd('midgame',{adStarted:began,adFinished:end,adError:end}); return; } }catch(e){}
     end(); }};
 var adMute=false;
+function hasFocus(){ return !document.hasFocus||document.hasFocus(); }
 function adMuted(on){ adMute=on; applyAudio(); }
 // Test hook: ?mocksdk fakes a portal SDK so both start paths can be checked. Never active otherwise.
 if(/[?&]mocksdk\b/.test(location.search||'')&&!window.PokiSDK){ var mockLog=function(m){ try{ document.title='SDK: '+m; }catch(e){} };
@@ -581,8 +586,8 @@ function playStep(idx,t,dur){ var w=world, s=SONGS[w], n=s.n, len=8*n, st=idx%le
   if(e>1){ var D=DRUMS[w]; for(i=0;i<(e>2?2:1);i++){ var x=D[i][q]; if(x!=='.') drum(x,t); } if(w===3&&e>1&&(q===2||q===6)) drum('p',t); if(e>3){ if(q%2===0) drum('h',t); if(q===0) drum('k',t); } }
   if((w===0||w===3||w===4)&&e>1&&(q===2||q===6)) for(i=1;i<4;i++) note({f:pitch(s,ch+i*2,w===3?0:-1),d:w===3?0.5:0.16,v:0.045,type:w===3?'sine':'triangle',at:t,to:bandG});
   if(c!=='.'&&c!=='-'&&!(sec===1&&e<2&&bar<4)){ var hold=1; while(mel[st+hold]==='-'&&hold<8) hold++; leadNote(s.lead,pitch(s,DIG.indexOf(c),s.root>56?0:1),t,dur*hold); if(e>3||sec===3&&e>2) leadNote('toy',pitch(s,DIG.indexOf(c)+2),t,dur); } }
-// Pistons slam in time with the music: on those levels the song follows the level's own clock.
-function beatLevel(){ return mode==='play'&&world===2&&L.traps.some(function(t){ return t.type==='piston'; })&&!S.dead&&!S.won; }
+// Pistons slam in time with the music: on those levels the song follows the level's own clock, as long as that runs.
+function beatLevel(){ return levelRuns()&&!(trans&&trans.t<trans.mid)&&world===2&&L.traps.some(function(t){ return t.type==='piston'; })&&!S.dead&&!S.won; }
 function startMusic(){ if(musicTimer) return; nextNote=AC.currentTime+0.1; musicTimer=setInterval(function(){
   if(!AC||AC.state!=='running'||!save.music||document.hidden){ if(AC) nextNote=Math.max(nextNote,AC.currentTime+0.05); return; } var t=AC.currentTime, s=SONGS[world], dur=60/s.bpm/2;
   if(s.n===6) dur=60/s.bpm; if(nextNote<t-0.3) nextNote=t+0.05;
@@ -911,8 +916,7 @@ function canBribe(){ return !custom&&stuck>=12&&lvIdx<LEVELS.length-1; }
 function bribe(){ unlockNext(); resume(); showToast('The floor pockets your dignity.'); goNext(); }
 function goNext(){ var n=lvIdx+1;
   // Natural pause between levels: the portal may show an ad here. Skipped instantly when there is no SDK.
-  SDK.adBreak(function(){ var away=document.hidden||!touchMode&&document.hasFocus&&!document.hasFocus(); // nobody is looking: wait on the pause card
-    startTrans(function(){ if(n>=LEVELS.length){ openResult(true); } else { loadLevel(n); if(away) openPause(); else if(mode==='play'&&started) SDK.start(); } },n<LEVELS.length&&n%5===0?n/5:-1); }); }
+  SDK.adBreak(function(){ startTrans(function(){ if(n>=LEVELS.length){ openResult(true); } else { loadLevel(n); if(SDK.away) openPause(); else if(mode==='play'&&started) SDK.start(); } },n<LEVELS.length&&n%5===0?n/5:-1); }); }
 // The curtain closes, the scene changes, the curtain opens. act: show a world card while it is closed.
 function startTrans(fn,act){ var hold=act>=0?50:0; trans={t:0,mid:16,end:36+hold,hold:hold,act:act===undefined?-1:act,fn:fn}; SFX.curtain(); }
 
@@ -1482,14 +1486,17 @@ function watchSpeed(raw){ if(document.hidden||raw>0.25||SDK.inAd||now<4) return;
   else if(lessSharp()) trial.next=lessSharp();
   else { hopeless=true; trial.next=trial.from; trial.last=true; } }
 // A new window size is painted from scratch anyway, and what was measured before it says nothing about it.
-window.addEventListener('resize',function(){ if(trial) quality=trial.from; trial=null; newWin(); resize(); });
+// A second chance that it cut short still counts as unused.
+window.addEventListener('resize',function(){ if(trial){ quality=trial.from; if(trial.up&&!trial.last) rechecked=false; } trial=null; newWin(); resize(); });
+// Is the level's own clock running?
+function levelRuns(){ return mode==='play'&&!document.hidden&&!SDK.inAd&&!portraitBlocked(); }
 function frame(ts){
   var raw=last?(ts-last)/1000:0, dt=Math.min(0.1,raw); last=ts; watchSpeed(raw);
   var blocked=portraitBlocked(); if(!blocked){ pollPad(); if(unpainted) paintAhead(); }
   if(blocked){ if(SDK.playing) SDK.stop(); letGo(); }
   else if(mode==='play'&&started&&!SDK.playing&&!SDK.inAd&&!S.won&&!document.hidden) SDK.start();
   if(SDK.inAd) acc=0;
-  else if(mode==='play'&&!document.hidden&&!blocked){ acc+=dt; var n=0; while(acc>=DT&&n<6&&mode==='play'&&!SDK.inAd){ tick(); acc-=DT; n++; } if(n>=6) acc=0; }
+  else if(levelRuns()){ acc+=dt; var n=0; while(acc>=DT&&n<6&&mode==='play'&&!SDK.inAd){ tick(); acc-=DT; n++; } if(n>=6) acc=0; }
   else { acc=0; transAcc+=dt; while(transAcc>=DT){ transAcc-=DT; runTrans(); } }
   animate(mode==='pause'?Math.min(dt,0.001):dt); render(mode==='play'?Math.min(1,acc/DT):1);
   requestAnimationFrame(frame);

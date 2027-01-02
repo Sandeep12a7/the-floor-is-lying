@@ -3,6 +3,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('node:child_process');
 const { load } = require('./lib/engine');
 const { openGame } = require('./lib/fakepage');
 const E = load();
@@ -170,6 +174,88 @@ test('on a computer, an ad that ends while another window is in front leaves the
   const P = portal(), G = openGame({ query: '?level=2', sdk: P, touch: false }); await settle(); G.frames(60); G.peek('stuck=12,started=true,openPause(),bribe()');
   G.focused = false; P.end(); await settle(); G.frames(60); assert.deepEqual([G.peek('mode'), G.peek('lvIdx')], ['pause', 2]);
 });
+const lateAd = async () => { const q = await adGame(); q.G.frames(460, 100); q.G.frames(60); assert.deepEqual([q.G.peek('lvIdx'), q.G.peek('mode')], [2, 'play']); q.P.begin(); q.G.frames(2); return q; };
+test('a late ad that ends while you are in another tab leaves the level paused', async () => {
+  const { G, P } = await lateAd(), f = G.peek('S.f'); G.hide(true); P.end(); await settle(); G.hide(false); G.frames(60);
+  assert.deepEqual([G.peek('mode'), G.peek('S.f'), G.peek('SDK.playing')], ['pause', f, false]);
+});
+test('a late ad that ends under a closing curtain, in another tab, leaves the next level paused', async () => {
+  const { G, P } = await adGame(); for (let i = 0; i < 460 && !G.peek('!!trans'); i++) G.frame(100); assert.equal(G.peek('lvIdx'), 1);
+  P.begin(); G.hide(true); P.end(); await settle(); G.hide(false); G.frames(120); assert.deepEqual([G.peek('mode'), G.peek('lvIdx')], ['pause', 2]);
+});
+test('on a computer, a late ad that ends while another window is in front leaves the level paused', async () => {
+  const P = portal(), G = openGame({ query: '?level=2', sdk: P, touch: false }); await settle(); G.frames(60); G.peek('stuck=12,started=true,openPause(),bribe()');
+  G.frames(460, 100); G.frames(60); assert.equal(G.peek('mode'), 'play'); P.begin(); G.focused = false; G.fire('blur', {}); P.end(); await settle(); G.frames(60);
+  assert.deepEqual([G.peek('mode'), G.peek('lvIdx')], ['pause', 2]);
+});
+for (const ads of [false, true]) test('gamepad: a page that never had focus goes on to the next level ' + (ads ? 'after an ad' : 'without ads'), async () => {
+  const P = ads ? portal() : undefined, G = openGame({ query: '?level=2', sdk: P, touch: false }); G.focused = false; await settle(); G.frames(60); G.peek('S.won=true,onWin()'); G.frames(100);
+  if (ads) { P.begin(); G.frames(10); P.end(); await settle(); } G.frames(100); assert.deepEqual([G.peek('mode'), G.peek('lvIdx')], ['play', 2]);
+});
+
+// Two ads at once: the first one was so late that the next break has already begun.
+async function twoAds() {
+  const ads = [], P = { ...portal(), commercialBreak: (begin) => new Promise((end) => { ads.push({ begin, end }); }) };
+  const G = openGame({ query: '?level=2', sdk: P }); await settle(); G.frames(60); G.press('ArrowRight'); G.peek('stuck=12,openPause(),bribe()');
+  G.frames(460, 100); G.frames(60); G.peek('stuck=12,openPause(),bribe()'); G.frames(5); assert.deepEqual([ads.length, G.peek('lvIdx')], [2, 2]);
+  return { G, first: ads[0], second: ads[1] };
+}
+const held = (G) => [G.peek('SDK.inAd'), volume(G), G.peek('lvIdx')];
+test('the late answer of an old ad does not start the game or its sound under a new ad', async () => {
+  const { G, first, second } = await twoAds(); second.begin(); first.end(); await settle(); G.frames(60); assert.deepEqual(held(G), [true, 0, 2]);
+  second.end(); await settle(); G.frames(60); assert.deepEqual([...held(G), G.peek('mode')], [false, 0.8, 3, 'play']);
+});
+test('an old ad that plays while a new one is awaited gives the sound back, but the game still waits', async () => {
+  const { G, first, second } = await twoAds(); first.begin(); G.frames(5); assert.deepEqual(held(G), [true, 0, 2]);
+  first.end(); await settle(); G.frames(60); assert.deepEqual(held(G), [true, 0.8, 2]);
+  second.end(); await settle(); G.frames(60); assert.deepEqual(held(G), [false, 0.8, 3]);
+});
+test('a new ad that ends first leaves the old one that is still on screen alone', async () => {
+  const { G, first, second } = await twoAds(); first.begin(); second.end(); await settle(); G.frames(60); assert.deepEqual(held(G), [true, 0, 2]);
+  first.end(); await settle(); G.frames(60); assert.deepEqual([...held(G), G.peek('mode')], [false, 0.8, 3, 'play']);
+});
+
+// CrazyGames reports an ad with three callbacks instead of a promise.
+async function crazyGame() {
+  const X = { ads: [], log: [], init: () => Promise.resolve(), game: { loadingStop() {}, gameplayStart() { X.log.push('start'); }, gameplayStop() { X.log.push('stop'); }, settings: { muteAudio: false }, addSettingsChangeListener(f) { X.settings = f; } }, ad: { requestAd(kind, cb) { X.ads.push({ kind, ...cb }); } } };
+  const G = openGame({ query: '?level=2', crazy: X }); await settle(); G.frames(60); G.press('ArrowRight'); G.peek('started=true'); G.frames(5); G.peek('stuck=12,openPause(),bribe()'); G.frames(60); return { G, X };
+}
+test('CrazyGames: the game stands still and is silent during the ad, then the next level opens once', async () => {
+  const { G, X } = await crazyGame(); assert.deepEqual([X.ads.length, X.ads[0].kind, G.peek('SDK.inAd'), G.peek('lvIdx'), X.log.at(-1)], [1, 'midgame', true, 1, 'stop']);
+  X.ads[0].adStarted(); G.frames(60); assert.deepEqual(held(G), [true, 0, 1]); X.ads[0].adFinished(); G.frames(60);
+  assert.deepEqual([...held(G), G.peek('mode'), X.log.at(-1)], [false, 0.8, 2, 'play', 'start']);
+});
+for (const began of [false, true]) test('CrazyGames: an ad that fails ' + (began ? 'halfway' : 'to load') + ' opens the next level once', async () => {
+  const { G, X } = await crazyGame(); if (began) X.ads[0].adStarted(); X.ads[0].adError({ code: 'unfilled' }); G.frames(60); assert.deepEqual([...held(G), G.peek('mode')], [false, 0.8, 2, 'play']);
+  X.ads[0].adFinished(); G.frames(60); assert.deepEqual(held(G), [false, 0.8, 2]);
+});
+test('CrazyGames: the mute switch of the site stays in charge after an ad', async () => {
+  const { G, X } = await crazyGame(); X.settings({ muteAudio: true }); X.ads[0].adStarted(); X.ads[0].adFinished(); G.frames(60); assert.equal(volume(G), 0);
+  X.settings({ muteAudio: false }); assert.equal(volume(G), 0.8);
+});
+
+// ---------- music ----------
+// Level 13: the song follows the pistons. Counts the steps the band plays, without playing them.
+function beatGame(clock, sdk) {
+  const G = openGame({ query: '?level=13', sdk }); G.peek('window.steps=[],playStep=function(i,t){ steps.push([i,t]); },window.setInterval=function(f){ window.band=f; }');
+  G.frames(clock - 30); G.press('ArrowRight'); G.peek('touchMode=true'); G.frames(30);
+  G.listenTo = (s) => { G.peek('steps.length=0'); for (let i = 0; i < s * 60; i++) { G.frame(); if (i % 3 === 0) G.peek('band()'); } return [...G.peek('steps')].map((q) => [...q]); };
+  return G;
+}
+const goesOn = (steps, s) => { assert.ok(Math.abs(steps.length - s * 4) <= 2, steps.length + ' steps in ' + s + ' seconds'); steps.forEach((q, i) => { if (i) assert.equal(q[0], steps[i - 1][0] + 1, 'the song jumped'); }); };
+for (const clock of [121, 127, 133]) test('the song goes on while the phone is upright on a piston level, clock at ' + clock, () => {
+  const G = beatGame(clock); G.listenTo(1); G.resize(390, 844); const f = G.peek('S.f'); goesOn(G.listenTo(4), 4); assert.equal(G.peek('S.f'), f);
+  G.resize(844, 390); G.listenTo(1); const now = G.peek('AC.currentTime'), pos = G.peek('S.f') / 15, last = G.listenTo(0.5)[0];
+  const off = ((last[0] - pos - (last[1] - now) * 4) % 8 + 8) % 8; assert.ok(Math.min(off, 8 - off) < 0.25, 'after turning back the song is ' + off + ' steps away from the pistons');
+});
+test('the song goes on while a piston level waits for an ad', async () => {
+  const G = beatGame(127, portal()); await settle(); G.listenTo(1); G.peek('stuck=12,openPause(),bribe()'); assert.equal(G.peek('SDK.inAd'), true); goesOn(G.listenTo(4), 4);
+});
+
+for (const clock of [121, 127, 133]) test('the song does not stutter while the curtain closes on a piston level, clock at ' + clock, () => {
+  const G = beatGame(clock); G.listenTo(1); G.peek('stuck=12,openPause(),bribe()'); const steps = G.listenTo(0.25); assert.ok(steps.length <= 2, steps.length + ' steps in a quarter of a second');
+});
+
 test('a gamepad press brings the sound back after another tab', () => {
   const G = openGame({ query: '?level=2' }); G.frames(5); G.press('ArrowRight'); assert.equal(G.peek('AC.state'), 'running');
   G.hide(true); G.hide(false); G.frames(5); assert.equal(G.peek('AC.state'), 'suspended');
@@ -220,4 +306,16 @@ test('the start is never under a touch button on a phone with a notch', () => {
     const G = openGame({ w, h, safe, query: '?level=' + n }), q = G.peek('(function(){ var c=padSpots(), x=offX+(S.p.x-cam.x)*scale, y=offY+(S.p.y-cam.y)*scale; return [[c.lx,c.y,c.r],[c.rx,c.y,c.r],[c.jx,c.y,c.jr]].map(function(b){ return Math.hypot(Math.max(x-b[0],0,b[0]-x-PW*scale),Math.max(y-b[1],0,b[1]-y-PHT*scale))-b[2]; }); })()');
     assert.ok(Math.min(...q) >= 0, 'level ' + n + ' on ' + w + 'x' + h + ' with a ' + safe + ' px notch: ' + [...q].map(Math.round));
   }
+});
+
+// ---------- recorded runs ----------
+function record(before, ...args) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'runs-')), out = path.join(dir, 'runs.json'); fs.writeFileSync(out, JSON.stringify(before));
+  try { const r = spawnSync(process.execPath, [path.join(__dirname, 'record.js'), ...args, '--out', out], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(fs.readFileSync(out, 'utf8')); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+test('a search that runs out of time keeps the run that was recorded before', () => {
+  const old = { 25: { name: 'old', run: 'r9', hash: 'x' } }; assert.deepEqual(record(old, '25@0', '--secs', '0.001'), old);
+});
+test('a search that finds a run replaces the old one', () => {
+  const q = record({ 1: { name: 'old', run: 'r9', hash: 'x' } }, '1', '--secs', '40')[1]; assert.notEqual(q.run, 'r9'); assert.notEqual(q.name, 'old');
 });

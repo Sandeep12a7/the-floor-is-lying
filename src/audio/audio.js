@@ -86,8 +86,8 @@ function playStep(idx,t,dur){ var w=world, s=SONGS[w], n=s.n, len=8*n, st=idx%le
   if(e>1){ var D=DRUMS[w]; for(i=0;i<(e>2?2:1);i++){ var x=D[i][q]; if(x!=='.') drum(x,t); } if(w===3&&e>1&&(q===2||q===6)) drum('p',t); if(e>3){ if(q%2===0) drum('h',t); if(q===0) drum('k',t); } }
   if((w===0||w===3||w===4)&&e>1&&(q===2||q===6)) for(i=1;i<4;i++) note({f:pitch(s,ch+i*2,w===3?0:-1),d:w===3?0.5:0.16,v:0.045,type:w===3?'sine':'triangle',at:t,to:bandG});
   if(c!=='.'&&c!=='-'&&!(sec===1&&e<2&&bar<4)){ var hold=1; while(mel[st+hold]==='-'&&hold<8) hold++; leadNote(s.lead,pitch(s,DIG.indexOf(c),s.root>56?0:1),t,dur*hold); if(e>3||sec===3&&e>2) leadNote('toy',pitch(s,DIG.indexOf(c)+2),t,dur); } }
-// Pistons slam in time with the music: on those levels the song follows the level's own clock.
-function beatLevel(){ return mode==='play'&&world===2&&L.traps.some(function(t){ return t.type==='piston'; })&&!S.dead&&!S.won; }
+// Pistons slam in time with the music: on those levels the song follows the level's own clock, as long as that runs.
+function beatLevel(){ return levelRuns()&&!(trans&&trans.t<trans.mid)&&world===2&&L.traps.some(function(t){ return t.type==='piston'; })&&!S.dead&&!S.won; }
 function startMusic(){ if(musicTimer) return; nextNote=AC.currentTime+0.1; musicTimer=setInterval(function(){
   if(!AC||AC.state!=='running'||!save.music||document.hidden){ if(AC) nextNote=Math.max(nextNote,AC.currentTime+0.05); return; } var t=AC.currentTime, s=SONGS[world], dur=60/s.bpm/2;
   if(s.n===6) dur=60/s.bpm; if(nextNote<t-0.3) nextNote=t+0.05;

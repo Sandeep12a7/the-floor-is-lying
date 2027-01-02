@@ -1,6 +1,6 @@
 // Runs the real index.html without a browser: a stand-in page whose canvas draws nothing but keeps track of
 // where each picture lands. For checks that need to know what is drawn and where, or what the game does next.
-// Options: saved (what is in the save), hash, sdk (a stand-in portal), safe (notch width). G.pads holds gamepads.
+// Options: saved (what is in the save), hash, sdk (a stand-in Poki), crazy (a stand-in CrazyGames), safe (notch width). G.pads holds gamepads.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -38,7 +38,7 @@ function audio(now) {
     return A;
   };
 }
-function openGame({ w = 844, h = 390, dpr = 2, query = '', touch = true, saved, hash = '', sdk, safe = 0 }) {
+function openGame({ w = 844, h = 390, dpr = 2, query = '', touch = true, saved, hash = '', sdk, crazy, safe = 0 }) {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), on = {}, store = {}, timers = []; let next = null, time = 0, ids = 0;
   if (saved !== undefined) store['floor-is-lying-v2'] = typeof saved === 'string' ? saved : JSON.stringify(saved);
   const listen = (n, f) => { (on[n] = on[n] || []).push(f); }, el = () => ({ style: {}, appendChild: nothing, addEventListener: nothing });
@@ -47,7 +47,7 @@ function openGame({ w = 844, h = 390, dpr = 2, query = '', touch = true, saved, 
     navigator: { maxTouchPoints: touch ? 5 : 0, getGamepads: () => { if (G.pads === 'forbidden') throw new Error('SecurityError'); return G.pads; } }, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } }, performance: { now: () => time }, setTimeout: (f, ms) => { timers.push({ at: time + ms, f, id: ++ids }); return ids; }, clearTimeout: (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); }, AudioContext: audio(() => time), setInterval: nothing,
     matchMedia: () => ({ matches: touch, addEventListener: nothing }), getComputedStyle: () => ({ getPropertyValue: () => safe + 'px' }), requestAnimationFrame: (f) => { next = f; },
     document: { hidden: false, hasFocus: () => G.focused, getElementById: () => G.canvas, createElement: (n) => { if (n !== 'canvas') return el(); const c = canvas(G); G.made.push(c); return c; }, documentElement: el(), head: el(), body: el(), addEventListener: listen } };
-  if (sdk) win.PokiSDK = sdk;
+  if (sdk) win.PokiSDK = sdk; if (crazy) win.CrazyGames = { SDK: crazy };
   win.window = win; vm.createContext(win);
   // The game keeps everything to itself, so this copy gets one extra line at the end that lets a test look inside.
   for (const s of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(s[1].replace(/\}\)\(\);\s*$/, ';window.peek=function(code){ return eval(code); };})();'), win);

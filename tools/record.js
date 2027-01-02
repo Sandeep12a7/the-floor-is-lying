@@ -90,7 +90,7 @@ args.forEach((arg) => {
     const id = cp ? n + '@' + cp : '' + n; let run = null;
     search.dead = {}; search.far = [0, 0, 0]; search.best = [0];
     for (const [hold, w] of [[6, 2], [10, 6], [6, 6], [4, 2.5]]) { run = search(L, n, cp, hold, w, SECS / 4); if (run) break; }
-    if (!run) { console.log(id + '. ' + L.def.name + ': no run found in ' + SECS + ' s. Farthest col ' + (search.far[0] / T).toFixed(1) + ' row ' + (search.far[1] / T).toFixed(1) + ', waypoint ' + JSON.stringify(search.best) + ', deaths ' + JSON.stringify(search.dead)); delete runs[id]; continue; }
+    if (!run) { console.log(id + '. ' + L.def.name + ': no run found in ' + SECS + ' s. Farthest col ' + (search.far[0] / T).toFixed(1) + ' row ' + (search.far[1] / T).toFixed(1) + ', waypoint ' + JSON.stringify(search.best) + ', deaths ' + JSON.stringify(search.dead) + (runs[id] ? '. Kept the old run.' : '')); continue; }
     const r = play(E, L, decodeRun(run), cp);
     runs[id] = { name: L.def.name, run: run, hash: r.hash };
     console.log(id + '. ' + L.def.name + ': ' + (r.state.won ? 'WON' : 'NOT WON') + ' in ' + (r.state.f / 60).toFixed(2) + ' s');
