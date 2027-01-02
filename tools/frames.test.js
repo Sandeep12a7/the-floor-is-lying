@@ -38,6 +38,6 @@ for (const from of [1, 6, 11, 16, 21]) test('nothing big is built while you are 
       const big = G.made.filter((c) => c.width * c.height >= G.canvas.width * G.canvas.height * 0.1); // a word or a prop is fine
       assert.equal(big.length, 0, 'level ' + level + ' builds ' + big.length + ' big pictures in step ' + step + ': ' + big.map((c) => c.width + 'x' + c.height));
     }
-    assert.ok(step > run.length * 0.5, 'level ' + level + ' stopped early, at step ' + step + ' of ' + run.length);
+    assert.ok(G.peek('S.won'), 'level ' + level + ' stopped early, at step ' + step + ' of ' + run.length);
   }
 });

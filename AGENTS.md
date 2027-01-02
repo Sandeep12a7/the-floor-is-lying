@@ -47,7 +47,8 @@ node tools/check-levels.js         # fairness and layout rules for levels marked
 node tools/replay.js               # all 25 levels can be beaten from every checkpoint, old shared links move the same
 node --test tools/checks.test.js   # the checks above fail when they should
 node --test tools/frames.test.js   # phones copy big pictures pixel for pixel, and nothing big is built mid-play (no browser)
-node --test tools/game.test.js     # saves, menus, gamepad, ads, slow screens, level links (no browser)
+node --test tools/game.test.js     # saves, menus, gamepad, ads, level links (no browser)
+node --test tools/slow.test.js     # slow phones get fewer pixels only if that helps (no browser)
 node tools/playtest.js             # clears levels 1-3 with real keys and touches
 node tools/flows.js                # old saves, checkpoints, friend links, maker, with real keys
 node tools/shots.js                # opens all 25 levels, takes screenshots to look at

@@ -28,23 +28,34 @@ function canvas(G, main) {
   const ctx = new Proxy(props, { get: (t, k) => (k in own ? own[k] : k in t ? t[k] : nothing), set: (t, k, v) => { t[k] = v; return true; } });
   c.getContext = () => ctx; return c;
 }
+// Sound that makes no noise but remembers what every volume was set to.
+function audio(now) {
+  const param = () => { const p = { value: 1, cancelScheduledValues: nothing }; for (const k of ['setValueAtTime', 'setTargetAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime']) p[k] = (v) => { p.value = v; }; return p; };
+  const node = () => { const n = {}; for (const k of ['gain', 'frequency', 'detune', 'Q', 'offset', 'pan', 'threshold', 'knee', 'ratio', 'attack', 'release', 'playbackRate']) n[k] = param(); n.connect = n.start = n.stop = n.disconnect = nothing; return n; };
+  return function () {
+    const A = { state: 'suspended', sampleRate: 100, destination: {}, get currentTime() { return now() / 1000; }, resume() { A.state = 'running'; return Promise.resolve(); }, suspend() { A.state = 'suspended'; return Promise.resolve(); }, createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }) };
+    for (const k of ['DynamicsCompressor', 'Gain', 'BiquadFilter', 'ConstantSource', 'Oscillator', 'BufferSource']) A['create' + k] = node;
+    return A;
+  };
+}
 function openGame({ w = 844, h = 390, dpr = 2, query = '', touch = true, saved, hash = '', sdk, safe = 0 }) {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), on = {}, store = {}, timers = []; let next = null, time = 0;
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), on = {}, store = {}, timers = []; let next = null, time = 0, ids = 0;
   if (saved !== undefined) store['floor-is-lying-v2'] = typeof saved === 'string' ? saved : JSON.stringify(saved);
   const listen = (n, f) => { (on[n] = on[n] || []).push(f); }, el = () => ({ style: {}, appendChild: nothing, addEventListener: nothing });
-  const G = { w, h, onImage: null, made: [], pads: [], listen }; G.canvas = canvas(G, true);
+  const G = { w, h, onImage: null, made: [], pads: [], focused: true, listen }; G.canvas = canvas(G, true);
   const win = { innerWidth: w, innerHeight: h, devicePixelRatio: dpr, console, addEventListener: listen, location: { search: query, hash, pathname: '/', origin: 'http://localhost', href: 'http://localhost/' + query }, history: { replaceState: nothing },
-    navigator: { maxTouchPoints: touch ? 5 : 0, getGamepads: () => { if (G.pads === 'forbidden') throw new Error('SecurityError'); return G.pads; } }, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } }, performance: { now: () => time }, setTimeout: (f, ms) => timers.push({ at: time + ms, f }), clearTimeout: nothing, setInterval: nothing,
+    navigator: { maxTouchPoints: touch ? 5 : 0, getGamepads: () => { if (G.pads === 'forbidden') throw new Error('SecurityError'); return G.pads; } }, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } }, performance: { now: () => time }, setTimeout: (f, ms) => { timers.push({ at: time + ms, f, id: ++ids }); return ids; }, clearTimeout: (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); }, AudioContext: audio(() => time), setInterval: nothing,
     matchMedia: () => ({ matches: touch, addEventListener: nothing }), getComputedStyle: () => ({ getPropertyValue: () => safe + 'px' }), requestAnimationFrame: (f) => { next = f; },
-    document: { hidden: false, getElementById: () => G.canvas, createElement: (n) => { if (n !== 'canvas') return el(); const c = canvas(G); G.made.push(c); return c; }, documentElement: el(), head: el(), body: el(), addEventListener: listen } };
+    document: { hidden: false, hasFocus: () => G.focused, getElementById: () => G.canvas, createElement: (n) => { if (n !== 'canvas') return el(); const c = canvas(G); G.made.push(c); return c; }, documentElement: el(), head: el(), body: el(), addEventListener: listen } };
   if (sdk) win.PokiSDK = sdk;
   win.window = win; vm.createContext(win);
   // The game keeps everything to itself, so this copy gets one extra line at the end that lets a test look inside.
   for (const s of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(s[1].replace(/\}\)\(\);\s*$/, ';window.peek=function(code){ return eval(code); };})();'), win);
   G.peek = (code) => win.peek(code); G.saved = () => JSON.parse(store['floor-is-lying-v2']);
-  G.frame = (ms = 1000 / 60) => { time += ms; for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= time) timers.splice(i, 1)[0].f(); const f = next; next = null; f(time); };
+  G.frame = (ms = 1000 / 60) => { time += ms; timers.filter((t) => t.at <= time).forEach((t) => { if (timers.includes(t)) { timers.splice(timers.indexOf(t), 1); t.f(); } }); const f = next; next = null; f(time); };
   G.frames = (n, ms) => { while (n-- > 0) G.frame(ms); };
   G.fire = (name, e) => (on[name] || []).forEach((f) => f({ preventDefault: nothing, ...e }));
+  G.hide = (yes) => { win.document.hidden = yes; G.fire('visibilitychange'); };
   G.resize = (nw, nh) => { G.w = win.innerWidth = nw; G.h = win.innerHeight = nh; G.fire('resize'); };
   G.press = (code) => { G.key(code, true); G.key(code, false); };
   G.key = (key, down) => (on[down ? 'keydown' : 'keyup'] || []).forEach((f) => f({ key, code: key, preventDefault: nothing }));

@@ -40,7 +40,7 @@ function pollPad(){ var gps=[], now_={}, k, fresh=''; try{ gps=navigator.getGame
     for(k in held) if(held[k]) now_[k]=true; }
   for(k in now_) if(!padWas[k]&&!fresh) fresh=k;
   padWas=now_; padHold=!!now_.A&&(padHold||mode!=='play'); pad.j=!!now_.A&&!padHold;
-  if(fresh){ if(!FORCE_TOUCH) touchMode=false; padPress(fresh); } }
+  if(fresh){ ensureAudio(); if(!FORCE_TOUCH) touchMode=false; padPress(fresh); } }
 function padPress(name){ if(trans||SDK.inAd) return; if(mode==='play'){ if(name==='Start') openPause(); return; }
   var code={A:'Space',B:'Escape',X:'KeyE',Y:'KeyQ',Start:mode==='pause'?'Escape':mode==='edit'?'KeyT':'Enter'}[name]||name; if(mode==='edit') edKey(code); else menuKey(code); }
 

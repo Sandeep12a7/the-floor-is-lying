@@ -1,4 +1,4 @@
-// What the game does around the levels: saves, menus, gamepad, ads, slow screens, level links.
+// What the game does around the levels: saves, menus, gamepad, ads, level links.
 // Runs the real index.html without a browser. Run: node --test tools/game.test.js
 'use strict';
 const test = require('node:test');
@@ -101,7 +101,7 @@ test('gamepad: a portal that forbids gamepads does not stop the game', () => {
 
 // ---------- ads ----------
 function portal() {
-  const P = { ads: 0, end: null, init: () => Promise.resolve(), gameLoadingFinished() {}, gameplayStart() {}, gameplayStop() {}, commercialBreak() { P.ads++; return new Promise((r) => { P.end = r; }); } };
+  const P = { ads: 0, end: null, init: () => Promise.resolve(), gameLoadingFinished() {}, gameplayStart() {}, gameplayStop() {}, commercialBreak(begin) { P.ads++; P.begin = begin; return new Promise((r) => { P.end = r; }); } };
   return P;
 }
 const settle = () => new Promise((r) => setImmediate(r));
@@ -123,10 +123,10 @@ test('nothing moves while an ad is on screen', async () => {
 });
 test('keys, buttons and lost focus do nothing during an ad, and the next level opens after it', async () => {
   const { G, P } = await stuckGame(); G.peek('openPause(),bribe()'); G.frames(5);
-  const b = G.peek("buttons.filter(function(q){ return q.id==='pause'; })[0]"), k = G.peek('[scale,offX,offY]');
-  G.press('Escape'); G.fire('blur', {}); tapPad(G, START); G.press('KeyR');
+  const b = G.peek("buttons.filter(function(q){ return q.id==='mute'; })[0]"), k = G.peek('[scale,offX,offY]');
+  G.peek('window.was=S'); G.press('Escape'); G.fire('blur', {}); tapPad(G, START); G.press('KeyR'); G.press('KeyM');
   G.fire('pointerdown', { pointerId: 1, pointerType: 'touch', clientX: k[1] + (b.x + 9) * k[0], clientY: k[2] + (b.y + 9) * k[0] });
-  assert.equal(G.peek('mode'), 'play');
+  assert.deepEqual([G.peek('mode'), G.peek('S===was'), G.peek('save.sfx')], ['play', true, true]);
   P.end(); await settle(); G.frames(60);
   assert.deepEqual([G.peek('mode'), G.peek('lvIdx'), P.ads], ['play', 2, 1]);
 });
@@ -137,31 +137,43 @@ test('winning a level shows one ad, and an ad that never ends gives up after 45 
   P.end(); await settle(); G.frames(60); assert.equal(G.peek('lvIdx'), 2); // the late answer changes nothing
 });
 
-// ---------- slow screens ----------
-// A pretend phone: how long a frame takes, given how many pixels the canvas has now.
-// The hero dies now and then, as they do in this game.
-function runScreen(G, seconds, cost) { for (let t = 0, i = 1; t < seconds; i++) { const ms = cost(G.canvas.width * G.canvas.height / (G.w * G.h)); G.frame(ms); t += ms / 1000; if (G.peek('mode') === 'play' && i % 100 === 0) G.peek("kill(S,'fall')"); } }
-const at = (G) => G.canvas.width / G.w;
-test('a screen held at 30 frames a second ends up sharp', () => {
-  const G = openGame({ query: '?level=2' }); runScreen(G, 60, () => 1000 / 30); assert.equal(at(G), 2);
+const volume = (G) => G.peek('master.gain.value');
+async function adGame() { const q = await stuckGame(); q.G.press('ArrowRight'); q.G.peek('openPause(),bribe()'); q.G.frames(5); return q; }
+test('sound goes off during an ad and comes back after it', async () => {
+  const { G, P } = await adGame(); assert.equal(volume(G), 0.8);
+  P.begin(); assert.equal(volume(G), 0); P.end(); await settle(); assert.equal(volume(G), 0.8);
 });
-test('a phone that is slow because of the pixels gets fewer pixels, and keeps it that way', () => {
-  const G = openGame({ query: '?level=2' }); runScreen(G, 60, (px) => 6 + px * 11); // 50 ms at 2, 31 at 1.5, 17 at 1
-  assert.equal(at(G), 1);
+test('an ad that starts after the game went on freezes and mutes it, and both end with the ad', async () => {
+  const { G, P } = await adGame(); G.frames(460, 100); G.frames(60); assert.equal(G.peek('lvIdx'), 2);
+  P.begin(); G.frames(2); const f = G.peek('S.f'); G.frames(60); assert.deepEqual([volume(G), G.peek('S.f')], [0, f]);
+  P.end(); await settle(); G.frames(60); assert.equal(volume(G), 0.8); assert.ok(G.peek('S.f') > f); assert.equal(G.peek('lvIdx'), 2);
 });
-test('a phone that is only slow at full sharpness stops at the middle step', () => {
-  const G = openGame({ query: '?level=2' }); runScreen(G, 60, (px) => Math.max(16.7, px * 9)); assert.equal(at(G), 1.5);
+test('a late ad over the pause card ignores the gamepad, keys and taps', async () => {
+  const { G, P } = await adGame(); G.frames(460, 100); G.peek('openPause()'); P.begin(); G.frames(2);
+  tapPad(G, A); assert.equal(G.peek('mode'), 'pause'); G.press('Enter'); assert.equal(G.peek('mode'), 'pause');
+  P.end(); await settle(); tapPad(G, A); assert.equal(G.peek('mode'), 'play');
 });
-test('if 1.5 is not enough to show on a 60 Hz screen but 1 is, it goes to 1', () => {
-  const G = openGame({ query: '?level=2' }); runScreen(G, 60, (px) => Math.ceil(px * 8 / 16.7) * 16.7); assert.equal(at(G), 1);
+test('a long ad is not cut off after 45 seconds, but one that never ends is after 3 minutes', async () => {
+  const { G, P } = await adGame(); P.begin(); G.frames(600, 100);
+  assert.deepEqual([G.peek('SDK.inAd'), volume(G), G.peek('lvIdx')], [true, 0, 1]);
+  G.frames(1300, 100); assert.deepEqual([G.peek('SDK.inAd'), volume(G), G.peek('lvIdx')], [false, 0.8, 2]);
 });
-test('a slow computer with a plain screen is not repainted for nothing', () => {
-  const G = openGame({ query: '?level=2', dpr: 1, touch: false }); G.frames(5); G.peek('art.sets.mark=1');
-  runScreen(G, 30, () => 50); assert.equal(G.peek('art.sets.mark'), 1);
+test('an ad that ends while you are in another tab leaves the next level paused', async () => {
+  const { G, P } = await adGame(); P.begin(); G.hide(true); P.end(); await settle(); G.hide(false); G.frames(120);
+  assert.deepEqual([G.peek('mode'), G.peek('lvIdx'), G.peek('S.f') <= 1, G.peek('SDK.playing')], ['pause', 2, true, false]);
 });
-test('sharpness never changes while you are steering', () => {
-  const G = openGame({ query: '?level=2' });
-  for (let i = 0; i < 900; i++) { const w = G.canvas.width, live = G.peek("mode==='play'&&!S.dead&&!trans"); G.frame(50); if (live && G.peek("!S.dead")) assert.equal(G.canvas.width, w, 'changed in frame ' + i); }
+test('a tab you left and came back to before the ad ended goes on as usual', async () => {
+  const { G, P } = await adGame(); P.begin(); G.hide(true); G.hide(false); P.end(); await settle(); G.frames(60);
+  assert.deepEqual([G.peek('mode'), G.peek('lvIdx')], ['play', 2]);
+});
+test('on a computer, an ad that ends while another window is in front leaves the next level paused', async () => {
+  const P = portal(), G = openGame({ query: '?level=2', sdk: P, touch: false }); await settle(); G.frames(60); G.peek('stuck=12,started=true,openPause(),bribe()');
+  G.focused = false; P.end(); await settle(); G.frames(60); assert.deepEqual([G.peek('mode'), G.peek('lvIdx')], ['pause', 2]);
+});
+test('a gamepad press brings the sound back after another tab', () => {
+  const G = openGame({ query: '?level=2' }); G.frames(5); G.press('ArrowRight'); assert.equal(G.peek('AC.state'), 'running');
+  G.hide(true); G.hide(false); G.frames(5); assert.equal(G.peek('AC.state'), 'suspended');
+  tapPad(G, A); assert.equal(G.peek('AC.state'), 'running');
 });
 
 // ---------- kept pictures ----------

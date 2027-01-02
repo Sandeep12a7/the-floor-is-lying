@@ -18,11 +18,15 @@ var SDK={playing:false,ready:false,kind:'',
     else if(this.kind==='cg') window.CrazyGames.SDK.game.gameplayStop(); }catch(e){} },
   // Ad break at a natural pause (between levels). done() always runs exactly once, ad or no ad.
   // While inAd is set the game stands still and ignores every key, tap and gamepad.
-  adBreak:function(done){ var self=this, finished=false; function fin(){ if(finished) return; finished=true; self.inAd=false; adMuted(false); done(); }
-    if(!this.ready){ fin(); return; } this.inAd=true; this.stop(); letGo();
-    try{ if(this.kind==='poki'){ window.PokiSDK.commercialBreak(function(){ adMuted(true); }).then(fin,fin); setTimeout(fin,45000); return; }
-      if(this.kind==='cg'){ window.CrazyGames.SDK.ad.requestAd('midgame',{adStarted:function(){ adMuted(true); },adFinished:fin,adError:fin}); setTimeout(fin,45000); return; } }catch(e){}
-    fin(); }};
+  // The portal has 45 seconds to start the ad and 3 minutes to finish it. One that starts later still stops the game.
+  adBreak:function(done){ var self=this, over=false, limit=0;
+    function end(){ clearTimeout(limit); self.inAd=false; adMuted(false); if(over) return; over=true; done(); }
+    function hold(ms){ self.inAd=true; self.stop(); letGo(); clearTimeout(limit); limit=setTimeout(end,ms); }
+    function began(){ hold(180000); adMuted(true); }
+    if(!this.ready){ end(); return; } hold(45000);
+    try{ if(this.kind==='poki'){ window.PokiSDK.commercialBreak(began).then(end,end); return; }
+      if(this.kind==='cg'){ window.CrazyGames.SDK.ad.requestAd('midgame',{adStarted:began,adFinished:end,adError:end}); return; } }catch(e){}
+    end(); }};
 var adMute=false;
 function adMuted(on){ adMute=on; applyAudio(); }
 // Test hook: ?mocksdk fakes a portal SDK so both start paths can be checked. Never active otherwise.

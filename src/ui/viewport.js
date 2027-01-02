@@ -11,5 +11,4 @@ function resize(){ DPR=Math.min(quality,window.devicePixelRatio||1); W=window.in
   try{ var cs=getComputedStyle(document.documentElement); safeL=parseFloat(cs.getPropertyValue('--sl'))||0; safeR=parseFloat(cs.getPropertyValue('--sr'))||0; }catch(e){}
   clearArt(); unpainted=true; }
 (function(){ var st=document.createElement('style'); st.textContent=':root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}'; document.head.appendChild(st); })();
-window.addEventListener('resize',resize);
 

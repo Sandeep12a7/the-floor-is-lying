@@ -78,7 +78,8 @@ function canBribe(){ return !custom&&stuck>=12&&lvIdx<LEVELS.length-1; }
 function bribe(){ unlockNext(); resume(); showToast('The floor pockets your dignity.'); goNext(); }
 function goNext(){ var n=lvIdx+1;
   // Natural pause between levels: the portal may show an ad here. Skipped instantly when there is no SDK.
-  SDK.adBreak(function(){ startTrans(function(){ if(n>=LEVELS.length){ openResult(true); } else { loadLevel(n); if(mode==='play'&&started) SDK.start(); } },n<LEVELS.length&&n%5===0?n/5:-1); }); }
+  SDK.adBreak(function(){ var away=document.hidden||!touchMode&&document.hasFocus&&!document.hasFocus(); // nobody is looking: wait on the pause card
+    startTrans(function(){ if(n>=LEVELS.length){ openResult(true); } else { loadLevel(n); if(away) openPause(); else if(mode==='play'&&started) SDK.start(); } },n<LEVELS.length&&n%5===0?n/5:-1); }); }
 // The curtain closes, the scene changes, the curtain opens. act: show a world card while it is closed.
 function startTrans(fn,act){ var hold=act>=0?50:0; trans={t:0,mid:16,end:36+hold,hold:hold,act:act===undefined?-1:act,fn:fn}; SFX.curtain(); }
 
